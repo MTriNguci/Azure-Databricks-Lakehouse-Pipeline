@@ -1,0 +1,4 @@
+order_id,order_item_id,product_id,seller_id,shipping_limit_date,price,freight_value
+o001,1,p001,s001,2026-01-08 00:00:00,120.50,15.00
+o001,2,p002,s001,2026-01-08 00:00:00,80.00,10.00
+o002,1,p001,s002,2026-01-10 00:00:00,99.90,12.30

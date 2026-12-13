@@ -1,0 +1,37 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "test",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/Scripts/python.exe -m pytest -q",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "lint",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/Scripts/python.exe -m ruff check .",
+      "problemMatcher": []
+    },
+    {
+      "label": "format",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/Scripts/python.exe -m ruff format .",
+      "problemMatcher": []
+    },
+    {
+      "label": "docker build dev image",
+      "type": "shell",
+      "command": "docker build -f docker/dev.Dockerfile -t ecommerce-delta-dev:3.5 .",
+      "problemMatcher": []
+    },
+    {
+      "label": "local run",
+      "type": "shell",
+      "command": "docker run --rm -v \"${workspaceFolder}:/workspace\" -w /workspace ecommerce-delta-dev:3.5 python scripts/local_run.py",
+      "dependsOn": "docker build dev image",
+      "problemMatcher": []
+    }
+  ]
+}

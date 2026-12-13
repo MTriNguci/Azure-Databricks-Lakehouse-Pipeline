@@ -1,0 +1,116 @@
+resources:
+  jobs:
+    ecommerce_daily:
+      name: ecommerce_daily
+      schedule:
+        quartz_cron_expression: "0 0 2 * * ?"
+        timezone_id: UTC
+        pause_status: PAUSED
+      max_concurrent_runs: 1
+      timeout_seconds: 1800
+      email_notifications:
+        on_failure: ["${var.alert_email}"]
+      job_clusters:
+        - job_cluster_key: small
+          new_cluster:
+            spark_version: "15.4.x-scala2.12"
+            node_type_id: Standard_DS3_v2
+            num_workers: 0
+            autotermination_minutes: 10
+            spark_conf:
+              spark.databricks.cluster.profile: singleNode
+              spark.master: "local[*, 4]"
+            custom_tags:
+              project: ecommerce-lakehouse
+      tasks:
+        - task_key: bronze
+          job_cluster_key: small
+          spark_python_task:
+            python_file: ../src/bronze_ingest.py
+            parameters:
+              - "--catalog"
+              - "${var.catalog}"
+              - "--raw_base"
+              - "${var.raw_base}"
+              - "--checkpoint_base"
+              - "${var.checkpoint_base}"
+              - "--run_date"
+              - "{{job.start_time.iso_date}}"
+        - task_key: silver
+          depends_on:
+            - task_key: bronze
+          job_cluster_key: small
+          spark_python_task:
+            python_file: ../src/silver_build.py
+            parameters: ["--catalog", "${var.catalog}"]
+        - task_key: gold
+          depends_on:
+            - task_key: silver
+          job_cluster_key: small
+          spark_python_task:
+            python_file: ../src/gold_build.py
+            parameters: ["--catalog", "${var.catalog}"]
+
+    ecommerce_maintenance:
+      name: ecommerce_maintenance
+      schedule:
+        quartz_cron_expression: "0 0 3 ? * SUN"
+        timezone_id: UTC
+        pause_status: PAUSED
+      max_concurrent_runs: 1
+      timeout_seconds: 1800
+      email_notifications:
+        on_failure: ["${var.alert_email}"]
+      job_clusters:
+        - job_cluster_key: small
+          new_cluster:
+            spark_version: "15.4.x-scala2.12"
+            node_type_id: Standard_DS3_V2
+            num_workers: 0
+            autotermination_minutes: 10
+            spark_conf:
+              spark.databricks.cluster.profile: singleNode
+              spark.master: "local[*, 4]"
+      tasks:
+        - task_key: optimize_vacuum
+          job_cluster_key: small
+          spark_python_task:
+            python_file: ../src/maintenance.py
+            parameters: ["--catalog", "${var.catalog}"]
+        - task_key: drift_audit
+          depends_on:
+            - task_key: optimize_vacuum
+          job_cluster_key: small
+          spark_python_task:
+            python_file: ../src/drift_audit.py
+            parameters: ["--catalog", "${var.catalog}"]
+
+    ecommerce_stream_demo:
+      name: ecommerce_stream_demo
+      max_concurrent_runs: 1
+      timeout_seconds: 1800
+      email_notifications:
+        on_failure: ["${var.alert_email}"]
+      job_clusters:
+        - job_cluster_key: small
+          new_cluster:
+            spark_version: "15.4.x-scala2.12"
+            node_type_id: Standard_DS3_V2
+            num_workers: 0
+            autotermination_minutes: 10
+            spark_conf:
+              spark.databricks.cluster.profile: singleNode
+              spark.master: "local[*, 4]"
+      tasks:
+        - task_key: bronze_events
+          job_cluster_key: small
+          spark_python_task:
+            python_file: ../src/bronze_ingest.py
+            parameters:
+              - "--catalog"
+              - "${var.catalog}"
+              - "--raw_base"
+              - "${var.raw_base}"
+              - "--checkpoint_base"
+              - "${var.checkpoint_base}"
+              - "--skip_csv"

@@ -1,0 +1,14 @@
+{
+  "name": "customers",
+  "version": 1,
+  "owner": "data-eng",
+  "source_file": "olist_customers_dataset.csv",
+  "primary_key": ["customer_id"],
+  "columns": [
+    { "name": "customer_id", "type": "string", "nullable": false },
+    { "name": "customer_unique_id", "type": "string", "nullable": false },
+    { "name": "customer_zip_code_prefix", "type": "string", "nullable": true },
+    { "name": "customer_city", "type": "string", "nullable": true },
+    { "name": "customer_state", "type": "string", "nullable": true }
+  ]
+}

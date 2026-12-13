@@ -1,0 +1,21 @@
+bundle:
+  name: ecommerce-azure-databricks
+
+variables:
+  catalog:
+    default: ecommerce
+  raw_base:
+    default: abfss://lake@<storage>.dfs.core.windows.net/raw
+  checkpoint_base:
+    default: abfss://lake@<storage>.dfs.core.windows.net/checkpoints
+  alert_email:
+    default: you@example.com
+
+workspace:
+  host: https://adb-<workspace-id>.azuredatabricks.net
+
+targets:
+  dev:
+    default: true
+    workspace:
+      root_path: /Workspace/Users/<you>/.bundle/${bundle.name}/${bundle.target}

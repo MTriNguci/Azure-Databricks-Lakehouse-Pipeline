@@ -1,0 +1,16 @@
+{
+  "recommendations": [
+    "ms-python.python",
+    "ms-python.vscode-pylance",
+    "charliermarsh.ruff",
+    "databricks.databricks",
+    "ms-vscode.azurecli",
+    "hashicorp.terraform",
+    "ms-azuretools.vscode-docker",
+    "redhat.vscode-yaml",
+    "eamodio.gitlens",
+    "EditorConfig.EditorConfig",
+    "yzhang.markdown-all-in-one",
+    "mechatroner.rainbow-csv"
+  ]
+}

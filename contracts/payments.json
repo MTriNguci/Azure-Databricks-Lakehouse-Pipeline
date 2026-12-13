@@ -1,0 +1,13 @@
+{
+  "name": "payments",
+  "version": 1,
+  "source_file": "olist_order_payments_dataset.csv",
+  "primary_key": ["order_id", "payment_sequential"],
+  "columns": [
+    { "name": "order_id", "type": "string", "nullable": false },
+    { "name": "payment_sequential", "type": "string", "nullable": false },
+    { "name": "payment_type", "type": "string", "nullable": true },
+    { "name": "payment_installments", "type": "int", "nullable": true },
+    { "name": "payment_value", "type": "decimal", "nullable": false }
+  ]
+}

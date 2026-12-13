@@ -1,0 +1,15 @@
+{
+  "name": "order_items",
+  "version": 1,
+  "source_file": "olist_order_items_dataset.csv",
+  "primary_key": ["order_id", "order_item_id"],
+  "columns": [
+    { "name": "order_id", "type": "string", "nullable": false },
+    { "name": "order_item_id", "type": "string", "nullable": false },
+    { "name": "product_id", "type": "string", "nullable": false },
+    { "name": "seller_id", "type": "string", "nullable": false },
+    { "name": "shipping_limit_date", "type": "timestamp", "nullable": true },
+    { "name": "price", "type": "decimal", "nullable": false },
+    { "name": "freight_value", "type": "decimal", "nullable": false }
+  ]
+}

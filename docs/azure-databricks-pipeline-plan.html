@@ -1,0 +1,1376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Azure Databricks E-commerce Lakehouse — Build Plan</title>
+<meta name="description" content="End-to-end e-commerce pipeline on Azure Data Lake Storage and Databricks: Delta Lake, Unity Catalog, Auto Loader, Databricks Workflows, CI/CD, sized for a $16/month budget.">
+<style>
+  :root{
+    --bg:#070c18; --panel:#0f172a; --line:#1e2b45; --line2:#2a3b5c;
+    --text:#e2e8f5; --muted:#8b9bb8; --accent:#38bdf8; --ok:#34d399; --warn:#f59e0b; --bad:#f87171;
+    --bronze:#fb923c; --silver:#cbd5e1; --gold:#fbbf24; --delta:#f472b6; --uc:#a78bfa; --azure:#38bdf8;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth; scroll-padding-top:24px}
+  body{margin:0; color:var(--text); font:16px/1.65 var(--sans);
+    background:radial-gradient(1100px 520px at 8% -12%, #14263f 0%, transparent 62%),
+               radial-gradient(900px 420px at 100% 0%, #1b1630 0%, transparent 55%), var(--bg);
+    -webkit-font-smoothing:antialiased}
+  a{color:var(--accent); text-decoration:none} a:hover{text-decoration:underline}
+  .wrap{max-width:1300px; margin:0 auto; padding:0 26px}
+  .skip{position:absolute; left:-9999px} .skip:focus{left:0; top:0; background:var(--accent); color:#04121f; padding:10px 16px}
+  .hero{padding:56px 0 30px; border-bottom:1px solid var(--line)}
+  .eyebrow{font-size:.78rem; letter-spacing:.16em; text-transform:uppercase; color:var(--accent); margin:0 0 10px}
+  .hero h1{font-size:clamp(1.9rem,4vw,3rem); line-height:1.12; margin:0 0 14px; letter-spacing:-.02em}
+  .hero h1 span{color:var(--accent)}
+  .lede{font-size:1.06rem; color:var(--muted); max-width:78ch; margin:0 0 20px}
+  .chips{display:flex; flex-wrap:wrap; gap:8px}
+  .chip{display:inline-flex; align-items:center; gap:.4rem; padding:.28rem .62rem; border:1px solid var(--line2);
+        border-radius:999px; font-size:.78rem; color:var(--muted); background:#0a1424; white-space:nowrap}
+  .chip b{color:var(--text); font-weight:600}
+  .chip.ok{border-color:#14532d; color:#86efac; background:#07190f}
+  .chip.warn{border-color:#5c3a12; color:#fcd34d; background:#1a1206}
+  .chip.info{border-color:#164e63; color:#7dd3fc; background:#061a24}
+  .chip.delta{border-color:#831843; color:#fbcfe8; background:#2a0a1a}
+  .chip.uc{border-color:#4c1d95; color:#ddd6fe; background:#150f2b}
+
+  .layout{display:grid; grid-template-columns:250px minmax(0,1fr); gap:44px; padding-top:34px; padding-bottom:60px}
+  .toc{position:sticky; top:22px; max-height:calc(100vh - 44px); overflow:auto}
+  .toc h2{font-size:.72rem; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:0 0 10px}
+  .toc ol{list-style:none; margin:0; padding:0}
+  .toc a{display:block; padding:6px 10px; border-radius:8px; color:var(--muted); font-size:.87rem; border-left:2px solid transparent}
+  .toc a:hover{background:#0d1830; color:var(--text); text-decoration:none}
+  .toc a.active{color:var(--accent); background:#0c1b30; border-left-color:var(--accent)}
+  .printbtn{width:100%; margin-top:16px; padding:9px 12px; border-radius:9px; border:1px solid var(--line2);
+            background:#0c1628; color:var(--muted); font:inherit; font-size:.82rem; cursor:pointer}
+  .printbtn:hover{border-color:var(--accent); color:var(--accent)}
+
+  main{min-width:0}
+  section{margin:0 0 46px}
+  section>h2{font-size:1.55rem; letter-spacing:-.015em; margin:0 0 6px; display:flex; align-items:center; gap:12px}
+  .secnum{font:600 .8rem/1 var(--mono); color:var(--accent); border:1px solid #164e63; background:#061a24; padding:6px 9px; border-radius:7px}
+  .sec-sub{color:var(--muted); margin:0 0 20px; max-width:82ch}
+  h3{font-size:1.1rem; margin:26px 0 10px}
+  h4{font-size:.86rem; text-transform:uppercase; letter-spacing:.08em; color:var(--accent); margin:18px 0 6px}
+  p{margin:0 0 12px}
+  ul,ol{margin:0 0 12px; padding-left:1.25rem} li{margin:0 0 6px}
+
+  .card{background:linear-gradient(180deg,#0f1a2e,#0d1628); border:1px solid var(--line); border-radius:var(--radius); padding:20px 22px; margin:0 0 16px}
+  .grid{display:grid; gap:14px}
+  .g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .kpi{background:#0c1628; border:1px solid var(--line); border-radius:12px; padding:14px 16px}
+  .kpi .v{font-size:1.35rem; font-weight:700; color:var(--accent)}
+  .kpi .k{font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted)}
+  .note{border-left:3px solid var(--accent); background:#0a1729; padding:12px 16px; border-radius:0 10px 10px 0; margin:0 0 14px; color:#c6d4ea}
+  .note.warn{border-left-color:var(--warn); background:#1a1307; color:#fde7c0}
+  .note.bad{border-left-color:var(--bad); background:#1d0d10; color:#ffd4d4}
+  .note.delta{border-left-color:var(--delta); background:#210b16; color:#fbcfe8}
+
+  .table-wrap{overflow-x:auto; border:1px solid var(--line); border-radius:12px; margin:0 0 16px; background:#0b1526}
+  table{width:100%; border-collapse:collapse; font-size:.9rem; min-width:560px}
+  caption{caption-side:top; text-align:left; padding:10px 14px; color:var(--muted); font-size:.82rem; border-bottom:1px solid var(--line)}
+  th,td{text-align:left; vertical-align:top; padding:9px 13px; border-bottom:1px solid #16233a}
+  th{background:#0d1a2e; color:#b9c7df; font-size:.75rem; text-transform:uppercase; letter-spacing:.06em}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:hover td{background:#0e1b31}
+  code{font-family:var(--mono); font-size:.86em; background:#08101f; border:1px solid #1a2740; border-radius:5px; padding:1px 5px; color:#bfe3ff}
+  pre{font-family:var(--mono); font-size:.82rem; line-height:1.55; background:#070f1d; border:1px solid #1a2740;
+      border-radius:10px; padding:14px 16px; overflow:auto; margin:0 0 14px; color:#c9d7ee}
+  pre code{background:none; border:0; padding:0; color:inherit}
+  .muted{color:var(--muted)} .small{font-size:.85rem}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+  .bronze{color:var(--bronze)} .silver{color:var(--silver)} .gold{color:var(--gold)} .delta{color:var(--delta)} .ice{color:var(--uc)}
+
+  /* steps */
+  .step{position:relative; padding-left:18px; margin:0 0 18px}
+  .step::before{content:""; position:absolute; left:0; top:6px; bottom:6px; width:3px; border-radius:3px; background:linear-gradient(180deg,var(--accent),#1d4ed8)}
+  .step.s-src::before{background:linear-gradient(180deg,#818cf8,#4338ca)}
+  .step.s-ing::before{background:linear-gradient(180deg,#22d3ee,#0e7490)}
+  .step.s-bronze::before{background:linear-gradient(180deg,#fb923c,#c2410c)}
+  .step.s-silver::before{background:linear-gradient(180deg,#e2e8f0,#94a3b8)}
+  .step.s-gold::before{background:linear-gradient(180deg,#fbbf24,#b45309)}
+  .step.s-delta::before{background:linear-gradient(180deg,#f472b6,#9d174d)}
+  .step.s-uc::before{background:linear-gradient(180deg,#a78bfa,#6d28d9)}
+  .step.s-orch::before{background:linear-gradient(180deg,#34d399,#047857)}
+  .step.s-ci::before{background:linear-gradient(180deg,#2dd4bf,#0f766e)}
+  .step-head{display:flex; flex-wrap:wrap; align-items:baseline; gap:10px; margin-bottom:4px}
+  .step-head h3{margin:0; font-size:1.14rem}
+  .step-meta{display:flex; flex-wrap:wrap; gap:7px; margin:0 0 12px}
+  .step dl{margin:0}
+  .step dt{font-size:.73rem; text-transform:uppercase; letter-spacing:.09em; color:var(--accent); margin:14px 0 4px; font-weight:600}
+  .step dd{margin:0 0 6px}
+  .why{border-left:2px solid var(--gold); padding:2px 0 2px 12px; color:#d7e2f4}
+  .why b{color:var(--gold)}
+
+  /* architecture chart */
+  .arch{background:#060d19; border:1px solid var(--line); border-radius:14px; padding:22px; margin:0 0 14px; print-color-adjust:exact; -webkit-print-color-adjust:exact}
+  .arch-head{display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; margin:0 0 18px}
+  .arch-head h3{margin:0; font-size:1rem}
+  .arch-grid{display:grid; grid-template-columns:minmax(0,1fr) 280px; gap:26px}
+  .arch-col{display:flex; flex-direction:column; min-width:0}
+  .lane{border:1px solid var(--bd); border-left:3px solid var(--c); border-radius:10px; background:linear-gradient(90deg,var(--bg),rgba(255,255,255,.012)); padding:10px 13px 12px}
+  .lane-head{display:flex; align-items:center; gap:9px; margin:0 0 9px}
+  .lane-no{font:600 .68rem/1 var(--mono); color:var(--c); border:1px solid var(--bd); border-radius:5px; padding:3px 5px; background:rgba(0,0,0,.25)}
+  .lane-name{font-weight:600; font-size:.92rem; color:var(--c)}
+  .lane-tag{margin-left:auto; font-size:.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:.05em}
+  .lane-body{display:flex; flex-wrap:wrap; gap:8px}
+  .blk{flex:1 1 150px; min-width:130px; border:1px solid var(--bd); background:rgba(255,255,255,.03); border-radius:8px; padding:8px 10px; font-size:.8rem; line-height:1.4; color:#dbe4f5}
+  .blk b{display:block; font-size:.82rem; color:#fff}
+  .blk small{display:block; color:var(--muted); font-size:.72rem; margin-top:2px}
+  .blk.ghost{border-style:dashed; background:transparent; color:var(--muted)}
+  .flow{height:18px; display:flex; flex-direction:column; align-items:center}
+  .flow::before{content:""; width:2px; height:11px; background:#2a3b5c}
+  .flow::after{content:""; width:0; border-left:5px solid transparent; border-right:5px solid transparent; border-top:6px solid #2a3b5c}
+  .lane-src{--c:#818cf8;--bd:#2f3570;--bg:#101433}
+  .lane-ing{--c:#22d3ee;--bd:#155e75;--bg:#07222c}
+  .lane-raw{--c:#94a3b8;--bd:#334155;--bg:#0e1726}
+  .lane-brz{--c:#fb923c;--bd:#7c2d12;--bg:#1c1007}
+  .lane-slv{--c:#cbd5e1;--bd:#475569;--bg:#111a28}
+  .lane-gld{--c:#fbbf24;--bd:#713f12;--bg:#1b1405}
+  .lane-dlt{--c:#f472b6;--bd:#831843;--bg:#260b18}
+  .lane-cat{--c:#a78bfa;--bd:#4c1d95;--bg:#150f2b}
+  .ctrl{border:1px solid #134e4a; background:#061614; border-radius:12px; padding:12px 13px}
+  .ctrl h4{margin:0 0 4px; color:#5eead4; font-size:.74rem; letter-spacing:.12em}
+  .ctrl p{margin:0 0 10px; color:var(--muted); font-size:.76rem}
+  .ctrl .grp{border:1px dashed #115e59; border-radius:9px; padding:8px; margin:0 0 10px}
+  .ctrl .grp span{display:block; font-size:.66rem; letter-spacing:.1em; text-transform:uppercase; color:#5eead4; margin:0 0 6px}
+  .ctrl .blk{flex:1 1 100%; border-color:#115e59; background:rgba(45,212,191,.05); border-left:3px solid var(--cc,#2dd4bf)}
+  .ctrl .blk b{color:#ccfbf1}
+  .ctrl .c-sch{--cc:#34d399} .ctrl .c-wf{--cc:#2dd4bf} .ctrl .c-cost{--cc:#fb7185}
+  .ctrl .c-ci{--cc:#a3e635} .ctrl .c-msg{--cc:#fbbf24}
+  .arch-legend{display:flex; flex-wrap:wrap; gap:12px; margin:18px 0 0; padding-top:14px; border-top:1px dashed var(--line)}
+  .arch-legend span{display:inline-flex; align-items:center; gap:6px; font-size:.76rem; color:var(--muted)}
+  .sw{width:9px; height:9px; border-radius:2px; display:inline-block}
+  .arch figcaption{color:var(--muted); font-size:.82rem; margin-top:14px}
+
+  .tag{font-size:.76rem; padding:.2rem .55rem; border-radius:6px; background:#0d1c31; border:1px solid #1e3352; color:#9fb4d4}
+  footer{border-top:1px solid var(--line); padding:26px 0 60px; color:var(--muted); font-size:.85rem}
+  footer p{margin:0 0 6px}
+
+  @media (max-width:1080px){
+    .layout{grid-template-columns:1fr; gap:10px; padding-top:22px}
+    .toc{position:static; border:1px solid var(--line); border-radius:12px; padding:14px 16px; background:#0b1526}
+    .toc ol{columns:2; column-gap:20px}
+    .g4,.g3{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .arch-grid{grid-template-columns:1fr}
+  }
+  @media (max-width:680px){
+    .wrap{padding:0 16px} .g2,.g3,.g4{grid-template-columns:1fr} .toc ol{columns:1}
+    table{font-size:.84rem} th,td{padding:8px 10px} .arch{padding:14px}
+  }
+  @media print{
+    :root{--bg:#fff; --panel:#fff; --text:#111; --muted:#444; --line:#ccc; --line2:#bbb}
+    body{background:#fff; color:#111; font-size:11pt}
+    .sidebar,.printbtn,.skip{display:none} .layout{display:block; padding-top:0}
+    .card,.kpi,.note,.table-wrap,.arch,pre{background:#fff; border-color:#ccc; break-inside:avoid}
+    .hero{border-bottom:1px solid #ccc; padding-top:0}
+    a{color:#0645ad} .chip{background:#fff; border-color:#bbb; color:#333}
+    .arch,.lane,.blk,.ctrl{-webkit-print-color-adjust:exact; print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#overview">Skip to content</a>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Data Engineering · Personal Project · Azure + Databricks</p>
+    <h1>Azure Databricks <span>Lakehouse</span> Pipeline</h1>
+    <p class="lede">
+      The AWS plan rewritten for Azure: ADLS Gen2 landing, <strong>Databricks</strong> with
+      <strong>Delta Lake</strong> Bronze/Silver/Gold, <strong>Unity Catalog</strong>,
+      <strong>Auto Loader</strong> and <strong>Databricks Workflows</strong> — sized for a free-tier
+      account and a hard ceiling of <strong>$16/month</strong> after credits.
+    </p>
+    <div class="chips">
+      <span class="chip info"><b>ADLS Gen2</b> · storage</span>
+      <span class="chip info"><b>Databricks</b> · Runtime 15.4 LTS</span>
+      <span class="chip delta"><b>Delta Lake</b> · Silver &amp; Gold</span>
+      <span class="chip uc"><b>Unity Catalog</b> · lineage &amp; grants</span>
+      <span class="chip info"><b>Auto Loader</b> · file streaming</span>
+      <span class="chip ok"><b>Databricks Workflows</b> · cron</span>
+      <span class="chip ok"><b>GitHub Actions</b> · bundles</span>
+      <span class="chip ok">≈ $10–14 / month</span>
+      <span class="chip warn">analytics layer out of scope</span>
+    </div>
+    <p class="muted small" style="margin-top:18px">Draft v1 (Azure) · 28 Nov 2026 · region <code>southeastasia</code> or
+      <code>eastus</code> · prices are list-price estimates to be re-verified.</p>
+  </div>
+</header>
+
+<div class="wrap layout">
+  <aside class="sidebar">
+    <nav class="toc" aria-label="Table of contents">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#overview">1 · Overview &amp; goals</a></li>
+        <li><a href="#quickreview">2 · Quick review table</a></li>
+        <li><a href="#guardrails">3 · Constraints &amp; budget</a></li>
+        <li><a href="#architecture">4 · Architecture</a></li>
+        <li><a href="#medallion">5 · Medallion model</a></li>
+        <li><a href="#delta">6 · Delta Lake tables</a></li>
+        <li><a href="#steps">7 · Pipeline steps</a></li>
+        <li><a href="#streaming">8 · Streaming without a bus</a></li>
+        <li><a href="#schedule">9 · Schedule &amp; Workflows</a></li>
+        <li><a href="#cost">10 · Cost model</a></li>
+        <li><a href="#reliability">11 · Reliability</a></li>
+        <li><a href="#drift">12 · Schema drift</a></li>
+        <li><a href="#security">13 · Security &amp; IaC</a></li>
+        <li><a href="#cicd">14 · CI/CD</a></li>
+        <li><a href="#roadmap">15 · Roadmap</a></li>
+        <li><a href="#teardown">16 · Cost cap &amp; teardown</a></li>
+        <li><a href="#decisions">17 · Decision log</a></li>
+        <li><a href="#appendix">18 · Appendix</a></li>
+        <li><a href="#sources">19 · Sources</a></li>
+      </ol>
+      <button class="printbtn" type="button" onclick="window.print()">Print / save as PDF</button>
+    </nav>
+  </aside>
+
+  <main>
+
+  <!-- 1 -->
+  <section id="overview">
+    <h2><span class="secnum">01</span> Overview &amp; goals</h2>
+    <p class="sec-sub">The same e-commerce pipeline as the AWS version, rebuilt on services that fit a
+      free-tier account and a $16/month cap. The medallion model, contracts and drift policy carry over;
+      the platform layer changes completely.</p>
+
+    <div class="card">
+      <div class="grid g4">
+        <div class="kpi"><div class="k">Ingestion</div><div class="v">2</div><div class="small muted">batch files + Auto Loader</div></div>
+        <div class="kpi"><div class="k">Delta tables</div><div class="v">3</div><div class="small muted">bronze · silver · gold</div></div>
+        <div class="kpi"><div class="k">Jobs</div><div class="v">3</div><div class="small muted">daily · weekly maintenance · optional stream</div></div>
+        <div class="kpi"><div class="k">Monthly burn</div><div class="v">≈ $12</div><div class="small muted">after credits · cap $16</div></div>
+      </div>
+    </div>
+
+    <h3>What gets built</h3>
+    <ul>
+      <li><b>Storage</b> — ADLS Gen2 containers for <code>raw/</code>, <code>checkpoints/</code>,
+        <code>bronze/</code>, <code>silver/</code>, <code>gold/</code>, <code>quarantine/</code>.</li>
+      <li><b>Batch path</b> — Olist CSVs uploaded to <code>raw/olist/ingest_date=…/</code> with
+        <code>azcopy</code>; a Databricks task turns them into Delta Bronze tables.</li>
+      <li><b>Near-real-time path</b> — a Python generator writes JSONL files to
+        <code>raw/events/</code>; <b>Auto Loader</b> picks them up incrementally. No always-on event
+        bus (Event Hubs is a demo-day option only).</li>
+      <li><b>Processing</b> — Databricks Workflows run Bronze → Silver → Gold on one small job cluster,
+        with Delta <code>MERGE</code>, data-quality gates and the same contract checks.</li>
+      <li><b>Governance</b> — Unity Catalog catalog <code>ecommerce</code> with schemas
+        <code>bronze</code>, <code>silver</code>, <code>gold</code>, <code>ops</code>; external
+        locations on ADLS; grants and lineage.</li>
+      <li><b>Delivery</b> — Databricks Asset Bundles deployed by GitHub Actions; PRs run tests and
+        <code>bundle validate</code>; every change is code.</li>
+    </ul>
+
+    <h3>Goals</h3>
+    <ul>
+      <li><b>End-to-end, batch + incremental:</b> raw files in, curated Gold tables out, on a schedule.</li>
+      <li><b>Spark at the centre:</b> all transformation is PySpark on Databricks — the transferable skill.</li>
+      <li><b>Governed by default:</b> Unity Catalog tables, not files on a path nobody owns.</li>
+      <li><b>Budget-first:</b> one short daily job on one small cluster; no always-on compute; no service
+        with an hourly floor (Event Hubs, SQL warehouse, all-purpose cluster).</li>
+      <li><b>Production habits:</b> idempotent MERGE, checkpoints, DQ, quarantine, drift alarms,
+        backfill/replay, CI/CD, IaC.</li>
+      <li><b>Portable ideas:</b> medallion zones, JSON contracts and the drift matrix are platform-neutral.</li>
+    </ul>
+
+    <h3>Non-goals</h3>
+    <ul>
+      <li>No analytics layer: no dashboards, no BI, no Power BI. Athena's role is replaced by ad-hoc
+        Databricks SQL only for verification.</li>
+      <li>No always-on streaming cluster, no Kafka/Event Hubs in the steady state, no private networking.</li>
+      <li>No multi-workspace enterprise setup, no Data Factory orchestration.</li>
+    </ul>
+
+    <div class="note">
+      <b>What changed vs the AWS plan:</b> S3 → ADLS Gen2 · Glue → Databricks · Glue Catalog → Unity Catalog ·
+      Iceberg → Delta Lake · Kinesis/Firehose → Auto Loader · Step Functions/Scheduler → Databricks Workflows ·
+      CloudWatch/Budgets → job notifications + Azure Cost Management.
+    </div>
+  </section>
+
+  <!-- 2 -->
+  <section id="quickreview">
+    <h2><span class="secnum">02</span> Quick review table</h2>
+    <p class="sec-sub">One row per stage: what runs, what it stores, the decision being signed off, and
+      what it costs at this scale.</p>
+
+    <div class="table-wrap">
+      <table>
+        <caption>Pipeline at a glance — review and sign-off</caption>
+        <thead><tr><th style="width:14%">Stage</th><th style="width:20%">Service</th><th style="width:16%">Storage / format</th><th style="width:32%">Decision being signed off</th><th>Est. / month</th></tr></thead>
+        <tbody>
+          <tr><td><b>Sources</b></td><td>Kaggle CSVs, Python generator</td><td>—</td><td>Free, replayable, no third-party API in the critical path</td><td>$0</td></tr>
+          <tr><td><b>Landing</b></td><td>azcopy / Azure CLI</td><td><code>raw/…/*.csv</code></td><td>Immutable landing prefix, one folder per ingest date</td><td>≈ $0</td></tr>
+          <tr><td><b>Bronze</b></td><td>Databricks task + Auto Loader</td><td><b>Delta</b>, date-partitioned</td><td>Raw fidelity, all-string, append-only; no MERGE</td><td>≈ $3</td></tr>
+          <tr><td><b>Silver</b></td><td>Databricks task + DQDL-style gates + drift</td><td><b>Delta</b></td><td>Typed, deduped, MERGE-upserted; rejects quarantined</td><td>≈ $3</td></tr>
+          <tr><td><b>Gold</b></td><td>Databricks task</td><td><b>Delta</b></td><td>Consumption-ready marts; time travel for audits</td><td>≈ $2</td></tr>
+          <tr><td><b>Maintenance</b></td><td>Weekly Workflow</td><td>Delta metadata</td><td><code>OPTIMIZE</code> + <code>VACUUM</code>, keep history short</td><td>≈ $0.30</td></tr>
+          <tr><td><b>Catalog</b></td><td>Unity Catalog</td><td>Tables + external locations</td><td>Explicit DDL; no crawler, no Hive metastore</td><td>$0</td></tr>
+          <tr><td><b>Orchestration</b></td><td>Databricks Workflows</td><td>—</td><td>Task graph with retries + email notifications</td><td>$0 (compute only)</td></tr>
+          <tr><td><b>Drift</b></td><td>Contracts + runtime checks</td><td><code>ecommerce.ops.schema_drift_events</code></td><td>Fail closed on breaking drift; evolve additive drift</td><td>≈ $0.10</td></tr>
+          <tr><td><b>CI/CD</b></td><td>GitHub Actions + Databricks Bundles</td><td>Git + bundle versions</td><td>Tests gate merge; deploy on main; rollback by revert</td><td>$0 (free tier)</td></tr>
+          <tr><td><b>Ops</b></td><td>Job notifications + Azure budgets</td><td>—</td><td>Alerts at $5 / $10 / $15; system tables for cost</td><td>≈ $0.50</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Review checklist</h3>
+    <div class="grid g2">
+      <div class="card"><ul class="small" style="margin:0">
+        <li>Is every table registered in Unity Catalog (not just files on a path)?</li>
+        <li>Does every derived table have a deterministic MERGE key or overwrite scope?</li>
+        <li>Is Bronze rebuildable from <code>raw/</code> without touching a transform?</li>
+        <li>Is the daily job one cluster start, not three?</li>
+      </ul></div>
+      <div class="card"><ul class="small" style="margin:0">
+        <li>Does a broken contract stop the pipeline before Gold?</li>
+        <li>Is there a documented, tested backfill/replay procedure?</li>
+        <li>Does the month still land under $16 with alerts at $15?</li>
+        <li>Can the whole workspace be deleted in one action?</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <!-- 3 -->
+  <section id="guardrails">
+    <h2><span class="secnum">03</span> Constraints &amp; budget</h2>
+    <p class="sec-sub">Databricks is not a free service; it is a metered one. The design is shaped by the
+      fact that every cluster-minute is billed and the ceiling is $16/month.</p>
+
+    <div class="table-wrap">
+      <table>
+        <caption>Constraints and the design response</caption>
+        <thead><tr><th style="width:24%">Constraint</th><th style="width:36%">Reality</th><th>Response</th></tr></thead>
+        <tbody>
+          <tr><td>Azure free account</td><td>$200 credit for 30 days, then 12 months of selected free services; Databricks is not one of them</td><td>Use credits for the build phase; the design targets ≈ $12/month after them</td></tr>
+          <tr><td>Databricks trial</td><td>14-day trial credits (DBUs) — verify the current offer in your region</td><td>Do the expensive experimentation during the trial</td></tr>
+          <tr><td>Budget ceiling</td><td>&lt; $100 over 6 months, &lt; $16/month</td><td>Azure budgets at $5/$10/$15, hard stop at $15; one tiny cluster, one daily window</td></tr>
+          <tr><td>Cluster cost</td><td>DBU + VM, billed per minute; idle clusters burn money</td><td>Single-node job cluster (no workers), 10-minute auto-termination, one cluster for all three tasks</td></tr>
+          <tr><td>Unity Catalog</td><td>Requires the Premium tier</td><td>Premium, but tiny usage; fallback to Hive metastore on Standard if Premium proves too costly</td></tr>
+          <tr><td>Event Hubs</td><td>Basic 1 TU ≈ $11/month — the whole budget</td><td>Not in steady state: Auto Loader on files; Event Hubs only on demo days, deleted afterwards</td></tr>
+          <tr><td>Serverless SQL</td><td>Per-query cost, easy to leave running</td><td>Only for spot checks; no dashboards</td></tr>
+          <tr><td>Region</td><td>Databricks availability and VM prices vary</td><td><code>southeastasia</code> for latency, <code>eastus</code> for price; pick one and stay</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Guardrails</h3>
+    <ol>
+      <li>Azure Cost Management budget at subscription scope: alerts at $5, $10, $15, plus forecast at 100%.</li>
+      <li>One job cluster per workflow, <code>num_workers: 0</code> (driver only), <code>autotermination_minutes: 10</code>.</li>
+      <li>Workflow timeout 30 minutes and <code>max_concurrent_runs: 1</code>.</li>
+      <li>No all-purpose cluster left running; interactive dev is a short-lived single-node cluster, or local Docker.</li>
+      <li>No SQL warehouse left on (serverless, auto-stop).</li>
+      <li>ADLS lifecycle: cool tier after 30 days, delete <code>checkpoints/</code> and temp after 7 days.</li>
+      <li>Weekly <code>OPTIMIZE</code>/<code>VACUUM</code> keeps files and history small — storage and scan cost follow file count.</li>
+      <li>No Key Vault, no private endpoints, no NAT: managed identity + Unity Catalog external locations only.</li>
+      <li>Event Hubs namespace deleted the same day as the demo; verify with <code>az eventhubs namespace list</code>.</li>
+      <li>Weekly cost review: Azure Cost Management + <code>system.billing.usage</code> by job.</li>
+    </ol>
+  </section>
+
+  <!-- 4 -->
+  <section id="architecture">
+    <h2><span class="secnum">04</span> Architecture</h2>
+    <p class="sec-sub">Seven colour-coded stages, one control panel. Every stage has its own hue so the
+      data path is readable without labels; the control plane runs the pipeline but carries no data.</p>
+
+    <figure class="arch">
+      <div class="arch-head">
+        <h3>End-to-end flow — 7 data stages + control plane</h3>
+        <span class="muted">Colour = step · arrow = data movement</span>
+      </div>
+
+      <div class="arch-grid">
+        <div class="arch-col">
+          <div class="lane lane-src">
+            <div class="lane-head"><span class="lane-no">1</span><span class="lane-name">Sources</span><span class="lane-tag">free, replayable</span></div>
+            <div class="lane-body">
+              <div class="blk"><b>Kaggle Olist CSVs</b><small>orders · items · customers · products · payments</small></div>
+              <div class="blk"><b>Python event generator</b><small>Faker · JSONL · 1–2 events/s</small></div>
+            </div>
+          </div>
+
+          <div class="flow" aria-hidden="true"></div>
+
+          <div class="lane lane-ing">
+            <div class="lane-head"><span class="lane-no">2</span><span class="lane-name">Landing</span><span class="lane-tag">immutable</span></div>
+            <div class="lane-body">
+              <div class="blk"><b>azcopy upload</b><small>raw/olist/ingest_date=…</small></div>
+              <div class="blk"><b>generator → files</b><small>raw/events/…</small></div>
+            </div>
+          </div>
+
+          <div class="flow" aria-hidden="true"></div>
+
+          <div class="lane lane-raw">
+            <div class="lane-head"><span class="lane-no">3</span><span class="lane-name">ADLS Gen2</span><span class="lane-tag">hierarchical namespace</span></div>
+            <div class="lane-body">
+              <div class="blk"><b>raw/</b><small>CSV + JSONL as received</small></div>
+              <div class="blk"><b>checkpoints/</b><small>Auto Loader state, 7-day</small></div>
+              <div class="blk"><b>delta/</b><small>bronze · silver · gold · quarantine</small></div>
+            </div>
+          </div>
+
+          <div class="flow" aria-hidden="true"></div>
+
+          <div class="lane lane-brz">
+            <div class="lane-head"><span class="lane-no">4</span><span class="lane-name">Bronze</span><span class="lane-tag">Delta · append-only</span></div>
+            <div class="lane-body">
+              <div class="blk"><b>Auto Loader</b><small>cloudFiles · schema hints</small></div>
+              <div class="blk"><b>6 raw Delta tables</b><small>all STRING + ingest metadata</small></div>
+            </div>
+          </div>
+
+          <div class="flow" aria-hidden="true"></div>
+
+          <div class="lane lane-slv">
+            <div class="lane-head"><span class="lane-no">5</span><span class="lane-name">Silver</span><span class="lane-tag">Delta · typed</span></div>
+            <div class="lane-body">
+              <div class="blk"><b>silver_build</b><small>cast · dedupe · DQ · drift</small></div>
+              <div class="blk"><b>6 conformed tables</b><small>MERGE upserts · time travel</small></div>
+              <div class="blk ghost"><b>quarantine/</b><small>rejected rows + reason</small></div>
+            </div>
+          </div>
+
+          <div class="flow" aria-hidden="true"></div>
+
+          <div class="lane lane-gld">
+            <div class="lane-head"><span class="lane-no">6</span><span class="lane-name">Gold</span><span class="lane-tag">Delta · consumption-ready</span></div>
+            <div class="lane-body">
+              <div class="blk"><b>gold_build</b><small>joins · 3-day lookback</small></div>
+              <div class="blk"><b>facts &amp; dims</b><small>fct_orders · dim_customers · dim_products</small></div>
+              <div class="blk"><b>aggregates</b><small>sales_daily · seller · RFM</small></div>
+            </div>
+          </div>
+
+          <div class="flow" aria-hidden="true"></div>
+
+          <div class="lane lane-cat">
+            <div class="lane-head"><span class="lane-no">7</span><span class="lane-name">Unity Catalog</span><span class="lane-tag">governance</span></div>
+            <div class="lane-body">
+              <div class="blk"><b>catalog ecommerce</b><small>schemas bronze · silver · gold · ops</small></div>
+              <div class="blk"><b>external locations</b><small>managed identity → ADLS</small></div>
+              <div class="blk"><b>grants &amp; lineage</b><small>one owner per zone</small></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ctrl" aria-label="Control plane">
+          <h4>CONTROL PLANE</h4>
+          <p>Starts the work, watches the budget, and alerts when something breaks.</p>
+
+          <div class="grp">
+            <span>Schedule</span>
+            <div class="blk c-sch"><b>Databricks Workflows</b><small>02:00 UTC daily · weekly maintenance</small></div>
+            <div class="blk c-wf"><b>Task graph</b><small>bronze → silver → gold · retries 2</small></div>
+          </div>
+
+          <div class="grp">
+            <span>Observe</span>
+            <div class="blk c-msg"><b>Job notifications</b><small>email on failure / duration</small></div>
+            <div class="blk c-cost"><b>Azure Cost Management</b><small>budgets $5 / $10 / $15</small></div>
+          </div>
+
+          <div class="grp" style="margin-bottom:0">
+            <span>Ship</span>
+            <div class="blk c-ci"><b>GitHub Actions</b><small>tests · bundle validate · deploy</small></div>
+          </div>
+
+          <p class="small" style="margin:10px 0 0; color:#5eead4">No always-on compute anywhere in this picture.</p>
+        </div>
+      </div>
+
+      <div class="arch-legend">
+        <span><i class="sw" style="background:#818cf8"></i>sources</span>
+        <span><i class="sw" style="background:#22d3ee"></i>landing</span>
+        <span><i class="sw" style="background:#94a3b8"></i>ADLS</span>
+        <span><i class="sw" style="background:#fb923c"></i>bronze</span>
+        <span><i class="sw" style="background:#cbd5e1"></i>silver</span>
+        <span><i class="sw" style="background:#fbbf24"></i>gold</span>
+        <span><i class="sw" style="background:#a78bfa"></i>Unity Catalog</span>
+        <span><i class="sw" style="background:#2dd4bf"></i>control</span>
+      </div>
+
+      <figcaption>Figure 1 — Data moves top to bottom through seven colour-coded stages; the control plane
+        triggers and observes. Gold is the final zone: BI, apps and ML are out of scope.</figcaption>
+    </figure>
+
+    <h3>Service inventory</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>Azure service → role</caption>
+        <thead><tr><th style="width:18%">Lane</th><th style="width:28%">Service</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td><b>Storage</b></td><td>ADLS Gen2 (hierarchical namespace)</td><td>Cheap object storage with directory semantics; works natively with Databricks and Unity Catalog</td></tr>
+          <tr><td><b>Processing</b></td><td>Databricks (Runtime 15.4 LTS)</td><td>Managed Spark 3.5 + Delta; one platform for engineering, orchestration and SQL</td></tr>
+          <tr><td><b>Table format</b></td><td>Delta Lake</td><td>Native ACID/MERGE/time travel; no extra catalog or format jar; UniForm can expose Iceberg metadata later</td></tr>
+          <tr><td><b>Governance</b></td><td>Unity Catalog</td><td>Three-level namespace, grants, lineage, external locations — the replacement for Glue Catalog</td></tr>
+          <tr><td><b>Incremental ingest</b></td><td>Auto Loader (<code>cloudFiles</code>)</td><td>File-arrival streaming without a broker; checkpointed and schema-aware</td></tr>
+          <tr><td><b>Orchestration</b></td><td>Databricks Workflows</td><td>Cron + task dependencies + retries + notifications; no extra scheduler service</td></tr>
+          <tr><td><b>CI/CD</b></td><td>GitHub Actions + Databricks Asset Bundles</td><td>Jobs, notebooks and config versioned together; deploy is a single command</td></tr>
+          <tr><td><b>FinOps</b></td><td>Azure Cost Management + system tables</td><td>Budgets for alerts, <code>system.billing.usage</code> for per-job cost attribution</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 5 -->
+  <section id="medallion">
+    <h2><span class="secnum">05</span> Medallion model</h2>
+    <p class="sec-sub">Same contracts as the AWS plan, different storage engine. Bronze is append-only;
+      Silver and Gold are Delta tables with MERGE and time travel.</p>
+
+    <div class="table-wrap">
+      <table>
+        <caption>Zone contracts</caption>
+        <thead><tr><th style="width:10%">Zone</th><th style="width:28%">Contract</th><th style="width:30%">Format &amp; layout</th><th>Retention</th></tr></thead>
+        <tbody>
+          <tr><td class="bronze"><b>Bronze</b></td><td>Faithful copy of source, no casts, no dropped rows; ingestion metadata added</td><td>Delta, <code>bronze.orders_raw</code>, partitioned by <code>ingest_date</code></td><td>All history</td></tr>
+          <tr><td class="silver"><b>Silver</b></td><td>One row per entity, typed, deduped, valid; rejects quarantined</td><td>Delta, <code>silver.orders</code>, MERGE on natural key</td><td>All history, 7-day time travel</td></tr>
+          <tr><td class="gold"><b>Gold</b></td><td>Documented, consumption-ready products</td><td>Delta, <code>gold.fct_orders</code>, <code>dim_*</code>, <code>agg_*</code></td><td>All history</td></tr>
+          <tr><td><b>Quarantine</b></td><td>Every rejected Silver candidate with reason + payload</td><td>Parquet/Delta under <code>quarantine/</code></td><td>30 days</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Tables</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>Six sources → Bronze; six conformed → Silver; six marts → Gold</caption>
+        <thead><tr><th style="width:22%">Bronze</th><th style="width:22%">Silver</th><th>Gold</th></tr></thead>
+        <tbody>
+          <tr><td><code>orders_raw</code></td><td><code>orders</code></td><td><code>fct_orders</code>, <code>agg_sales_daily</code></td></tr>
+          <tr><td><code>order_items_raw</code></td><td><code>order_items</code></td><td><code>agg_seller_performance</code></td></tr>
+          <tr><td><code>customers_raw</code></td><td><code>customers</code></td><td><code>dim_customers</code>, <code>agg_customer_rfm</code></td></tr>
+          <tr><td><code>products_raw</code></td><td><code>products</code></td><td><code>dim_products</code></td></tr>
+          <tr><td><code>payments_raw</code></td><td><code>payments</code></td><td>—</td></tr>
+          <tr><td><code>events_raw</code></td><td><code>events</code></td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Physical layout</h3>
+    <pre><code>abfss://lake@&lt;storage&gt;.dfs.core.windows.net/
+├── raw/olist/ingest_date=2026-11-28/*.csv
+├── raw/events/2026/11/28/*.jsonl
+├── checkpoints/bronze_events/            # Auto Loader state (7-day retention)
+├── bronze/orders_raw/ingest_date=2026-11-28/…
+├── silver/orders/order_date=2026-11-28/…
+├── gold/fct_orders/order_date=2026-11-28/…
+├── quarantine/orders/date=2026-11-28/reason=invalid_timestamp/…
+└── scripts/                              # deployed by bundles (optional)</code></pre>
+    <p class="small muted">Unity Catalog owns the table definitions; the paths above are the external
+      locations it is allowed to read and write.</p>
+  </section>
+
+  <!-- 6 -->
+  <section id="delta">
+    <h2><span class="secnum">06</span> Delta Lake tables</h2>
+    <p class="sec-sub">The AWS plan used Iceberg. On Databricks, Delta is the native format: the same
+      guarantees, fewer moving parts, and no extra catalog. If you need Iceberg compatibility later,
+      UniForm writes Iceberg metadata alongside Delta.</p>
+
+    <div class="grid g3">
+      <div class="card"><h4 style="margin-top:0">Why Delta here</h4><p class="small">Built into the runtime; MERGE, snapshots, schema evolution and <code>OPTIMIZE</code> work without configuring a catalog or jars.</p></div>
+      <div class="card"><h4 style="margin-top:0">What it replaces</h4><p class="small">Iceberg's MERGE, time travel and snapshot expiry map onto Delta <code>MERGE</code>, <code>VERSION AS OF</code> and <code>VACUUM</code>/<code>DESCRIBE HISTORY</code>.</p></div>
+      <div class="card"><h4 style="margin-top:0">Portability</h4><p class="small"><code>delta.enableUniForm = true</code> exposes Iceberg metadata so other engines can read the same table — worth enabling for the portfolio story.</p></div>
+    </div>
+
+    <h3>Table DDL</h3>
+    <pre><code>CREATE TABLE IF NOT EXISTS ecommerce.silver.orders (
+  order_id        STRING,
+  customer_id     STRING,
+  order_status    STRING,
+  order_ts        TIMESTAMP,
+  approved_ts     TIMESTAMP,
+  delivered_ts    TIMESTAMP,
+  order_date      DATE,
+  delivery_days   INT,
+  is_late         BOOLEAN,
+  _ingest_ts      TIMESTAMP,
+  _schema_version INT
+)
+USING DELTA
+PARTITIONED BY (order_date)
+TBLPROPERTIES (
+  'delta.autoOptimize.optimizeWrite' = 'true',
+  'delta.autoOptimize.autoCompact'   = 'true',
+  'delta.enableChangeDataFeed'       = 'false',
+  'delta.enableUniForm'              = 'true'
+);</code></pre>
+
+    <h3>The MERGE pattern</h3>
+    <pre><code>MERGE INTO ecommerce.silver.orders AS t
+USING (
+  SELECT * FROM (
+    SELECT *, row_number() OVER (
+      PARTITION BY order_id ORDER BY _ingest_ts DESC, _record_hash DESC
+    ) AS rn
+    FROM silver_stage
+  ) WHERE rn = 1
+) AS s
+ON t.order_id = s.order_id
+WHEN MATCHED AND s._ingest_ts &gt; t._ingest_ts THEN UPDATE SET *
+WHEN NOT MATCHED THEN INSERT *;</code></pre>
+
+    <h3>Maintenance</h3>
+    <pre><code>OPTIMIZE ecommerce.silver.orders;
+VACUUM ecommerce.silver.orders RETAIN 168 HOURS;   -- 7 days, matches time-travel window</code></pre>
+    <p class="small">Weekly, not daily: <code>OPTIMIZE</code> rewrites files, and every rewrite costs
+      cluster time. Keeping it weekly keeps the maintenance job ≈ $0.30/month.</p>
+
+    <h3>Time travel</h3>
+    <pre><code>SELECT * FROM ecommerce.gold.fct_orders VERSION AS OF 12;
+SELECT * FROM ecommerce.gold.fct_orders TIMESTAMP AS OF '2026-11-27 02:00:00';</code></pre>
+
+    <h3>Delta vs the alternatives</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>Why Delta, and what was rejected</caption>
+        <thead><tr><th style="width:18%">Option</th><th style="width:34%">Wins</th><th style="width:26%">Loses</th><th>Verdict</th></tr></thead>
+        <tbody>
+          <tr><td><b>Delta Lake</b></td><td>Native to Databricks, MERGE, CDF, UniForm, zero setup</td><td>Mostly Databricks-centric (readable elsewhere, written best here)</td><td><b>Adopted</b></td></tr>
+          <tr><td><b>Apache Iceberg</b></td><td>Engine-agnostic, strong catalog story</td><td>Extra config/jars; not the default on Databricks</td><td>Rejected; UniForm keeps the door open</td></tr>
+          <tr><td><b>Plain Parquet</b></td><td>Simplest, cheapest to write</td><td>No MERGE, no atomic commits, manual schema handling</td><td>Kept only for Bronze? No — Bronze is Delta too, to keep one write path</td></tr>
+          <tr><td><b>Hudi</b></td><td>Upsert-heavy streaming</td><td>Heavier ops, small benefit at this volume</td><td>Rejected</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note delta">
+      <b>Cost note:</b> Bronze is Delta as well — one format and one write path is worth more than the
+      marginal saving of raw Parquet. The extra metadata is negligible at a few GB.
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section id="steps">
+    <h2><span class="secnum">07</span> Pipeline steps</h2>
+    <p class="sec-sub">Ten steps, each with its own colour bar: function, configuration, why this service,
+      what was rejected, cost, and failure modes.</p>
+
+    <div class="step s-ing">
+      <div class="step-head"><h3>7.1 Landing — Olist CSVs to <code>raw/olist/</code></h3></div>
+      <div class="step-meta"><span class="chip">azcopy</span><span class="chip">ADLS Gen2</span><span class="chip ok">≈ $0</span></div>
+      <dl>
+        <dt>Function</dt><dd>Uploads the historical CSVs and daily increments under an immutable
+          <code>ingest_date=</code> prefix; the bytes are the audit trail.</dd>
+        <dt>Configuration</dt><dd class="small"><code>azcopy copy "data/raw/*.csv" "https://&lt;storage&gt;.blob.core.windows.net/lake/raw/olist/ingest_date=YYYY-MM-DD/" --recursive</code>,
+          or the <code>az storage fs file upload</code> equivalent. Content-MD5 recorded; re-uploading the same
+          date is idempotent because the job MERGEs/overwrites by key.</dd>
+        <dt>Why this choice</dt><dd class="why">Files are the source, and object storage is the cheapest durable
+          layer. azcopy is a single binary with parallel transfer, no SDK required, and it is the same tool a
+          data engineer uses for large backfills.</dd>
+        <dt>Alternatives rejected</dt><dd class="small"><span class="tag">Azure Data Factory</span> an extra
+          service with per-activity pricing; <span class="tag">SFTP/BlobFuse</span> fragile for a one-shot
+          copy; <span class="tag">Databricks upload UI</span> manual and unrepeatable.</dd>
+        <dt>Cost</dt><dd class="small">A few thousand write operations; cents at most.</dd>
+        <dt>Failure modes</dt><dd class="small">Partial copy → verify object count and sizes; duplicate folder →
+          deterministic prefix + MERGE/overwrite keyed on date; encoding issues → explicit reader options.</dd>
+      </dl>
+    </div>
+
+    <div class="step s-bronze">
+      <div class="step-head"><h3>7.2 Bronze — Auto Loader → Delta</h3></div>
+      <div class="step-meta"><span class="chip">Auto Loader</span><span class="chip">Delta</span><span class="chip ok">≈ $3/month</span></div>
+      <dl>
+        <dt>Function</dt><dd>Incrementally ingests new CSV/JSONL files, attaches ingestion metadata, writes
+          append-only Delta tables partitioned by <code>ingest_date</code>. One task handles batch and event
+          files with two separate Auto Loader streams.</dd>
+        <dt>Configuration</dt><dd class="small">Runtime 15.4 LTS; single-node job cluster; 10-minute
+          auto-termination; task timeout 30 min. Reader:
+          <code>spark.readStream.format("cloudFiles").option("cloudFiles.format","csv")
+          .option("cloudFiles.schemaLocation", checkpointPath).option("header", true)</code>, schema hints for
+          the known columns, <code>checkpointLocation</code> under <code>checkpoints/</code>.
+          Writer: <code>writeStream.format("delta").option("checkpointLocation", …).trigger(availableNow=True).toTable(…)</code>.</dd>
+        <dt>Why this choice</dt><dd class="why">Auto Loader gives exactly the property the AWS plan bought with
+          Firehose — new files are picked up incrementally without a running consumer — but it runs inside the
+          scheduled job, so there is no idle cost. Schema hints and evolution mean a new column does not break
+          the stream. <code>trigger(availableNow=True)</code> processes what exists and stops, which is what keeps
+          the cluster minutes bounded.</dd>
+        <dt>Alternatives rejected</dt><dd class="small"><span class="tag">COPY INTO</span> simpler but re-lists
+          the directory and is weaker at scale; <span class="tag">Event Hubs + Structured Streaming</span>
+          ≈ $11/month for the Basic tier alone; <span class="tag">plain <code>spark.read.csv</code></span> no
+          incremental state, full rescans.</dd>
+        <dt>Cost</dt><dd class="small">≈ 6 minutes/day on the shared cluster (≈ $3/month, see §10).</dd>
+        <dt>Failure modes</dt><dd class="small">Poison file → Auto Loader <code>_rescued_data</code> column and a
+          quarantine branch; schema drift → schema hints + explicit check before write; duplicate files →
+          Delta MERGE on the natural key downstream; missing checkpoint → reprocesses the prefix (idempotent
+          because of the MERGE).</dd>
+      </dl>
+    </div>
+
+    <div class="step s-silver">
+      <div class="step-head"><h3>7.3 Silver — cast, dedupe, DQ, MERGE</h3></div>
+      <div class="step-meta"><span class="chip">PySpark</span><span class="chip">Delta MERGE</span><span class="chip">quarantine</span><span class="chip ok">≈ $3/month</span></div>
+      <dl>
+        <dt>Function</dt><dd>Reads Bronze, applies casts and the schema contract, dedupes on natural keys,
+          routes rejects to quarantine, and MERGEs the survivors into typed Delta tables.</dd>
+        <dt>Configuration</dt><dd class="small"><code>MERGE INTO … ON natural_key WHEN MATCHED AND s._ingest_ts &gt; t._ingest_ts
+          THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT *</code>. Quality: null keys, enum membership, non-negative
+          amounts, referential integrity, timestamp parse. Quarantine write partitioned by
+          <code>date</code>/<code>reason</code>.</dd>
+        <dt>Why this choice</dt><dd class="why">This is where correctness is decided and the only place allowed to
+          drop a row — visibly. Delta MERGE replaces the window-function-plus-overwrite pattern and is safe with
+          two producers (daily batch, Auto Loader), which partitioned Parquet is not.</dd>
+        <dt>Alternatives rejected</dt><dd class="small"><span class="tag">Great Expectations</span> another
+          framework for rules we already express in Spark; <span class="tag">dbt</span> moves the work into SQL
+          models and away from the skill being practised.</dd>
+        <dt>Cost</dt><dd class="small">≈ 8 minutes/day on the shared cluster (≈ $3/month).</dd>
+        <dt>Failure modes</dt><dd class="small">MERGE conflict → serialise writers (one job) and retry; quarantine
+          spike → alarm and fail above 1%; contract violation → abort before the write; skewed key → salt or
+          broadcast as appropriate.</dd>
+      </dl>
+    </div>
+
+    <div class="step s-gold">
+      <div class="step-head"><h3>7.4 Gold — facts, dims, aggregates</h3></div>
+      <div class="step-meta"><span class="chip">Delta</span><span class="chip">3-day lookback</span><span class="chip ok">≈ $2/month</span></div>
+      <dl>
+        <dt>Function</dt><dd>Joins Silver into order-grained facts and dimensions, builds daily/seller/RFM marts,
+          and recomputes only the affected date range.</dd>
+        <dt>Configuration</dt><dd class="small">Broadcast joins for <code>dim_*</code>; MERGE for dimensions,
+          scoped overwrite (or MERGE) for facts; metrics logged to the task output.</dd>
+        <dt>Why this choice</dt><dd class="why">Consumers never touch Bronze or Silver; the separation lets the
+          pipeline stop without breaking anything downstream. Delta time travel answers “what did Gold look like
+          before the rerun?” without a separate history system.</dd>
+        <dt>Alternatives rejected</dt><dd class="small"><span class="tag">Full rebuilds</span> grow with history;
+          <span class="tag">materialised views</span> refresh cost without the orchestration benefit here.</dd>
+        <dt>Cost</dt><dd class="small">≈ 5 minutes/day (≈ $2/month).</dd>
+        <dt>Failure modes</dt><dd class="small">Stale dims → rebuild before facts in the same task; empty
+          partition → freshness notification, not a crash.</dd>
+      </dl>
+    </div>
+
+    <div class="step s-delta">
+      <div class="step-head"><h3>7.5 Weekly maintenance — <code>OPTIMIZE</code> + <code>VACUUM</code></h3></div>
+      <div class="step-meta"><span class="chip">Databricks Workflow</span><span class="chip">weekly</span><span class="chip ok">≈ $0.40/month</span></div>
+      <dl>
+        <dt>Function</dt><dd>Compacts small files, removes unreferenced data beyond the time-travel window and
+          refreshes table statistics so later jobs scan less.</dd>
+        <dt>Configuration</dt><dd class="small"><code>OPTIMIZE</code> on Silver/Gold tables; <code>VACUUM … RETAIN
+          168 HOURS</code>; statistics via <code>ANALYZE TABLE … COMPUTE STATISTICS</code>. Runs Sunday 03:00 UTC.</dd>
+        <dt>Why this choice</dt><dd class="why">MERGE and Auto Loader create many small files; without compaction,
+          read time and cluster minutes creep up — the cheapest possible regression. Weekly is enough at this
+          volume and costs a fraction of running it daily.</dd>
+        <dt>Alternatives rejected</dt><dd class="small"><span class="tag">Every run</span> wastes cluster minutes;
+          <span class="tag">never</span> degrades silently; <span class="tag">predictive optimisation</span>
+          a paid feature this project does not need.</dd>
+        <dt>Cost</dt><dd class="small">≈ 3 minutes/week (≈ $0.40/month).</dd>
+        <dt>Failure modes</dt><dd class="small">VACUUM inside the retention window → state the retention rule in
+          the job and keep it above any time-travel use; OPTIMIZE on a huge table → per-table loop with a size guard.</dd>
+      </dl>
+    </div>
+
+    <div class="step s-uc">
+      <div class="step-head"><h3>7.6 Unity Catalog — catalog, schemas, external locations</h3></div>
+      <div class="step-meta"><span class="chip">Unity Catalog</span><span class="chip">managed identity</span><span class="chip ok">$0</span></div>
+      <dl>
+        <dt>Function</dt><dd>Registers every table under <code>ecommerce.{bronze,silver,gold,ops}</code>, defines
+          where those tables may live on ADLS, and grants access by schema.</dd>
+        <dt>Configuration</dt><dd class="small">Storage credential bound to the access connector managed
+          identity; external location on the <code>lake</code> container; <code>CREATE CATALOG</code> (or use the
+          existing <code>main</code>); schemas + volumes; grants to the service principal and yourself.</dd>
+        <dt>Why this choice</dt><dd class="why">Without UC, tables are files with opinions. UC gives lineage,
+          grants, and a three-level namespace that survives moving the storage. It is the direct replacement for
+          the Glue Data Catalog and the strongest portfolio signal in the Azure stack.</dd>
+        <dt>Alternatives rejected</dt><dd class="small"><span class="tag">Hive metastore</span> workspace-local,
+          no lineage; <span class="tag">mounts with storage keys</span> secrets on every cluster;
+          <span class="tag">DBFS paths</span> not governed.</dd>
+        <dt>Cost</dt><dd class="small">$0 (UC itself is included; storage is billed separately).</dd>
+        <dt>Failure modes</dt><dd class="small">External location misconfigured → permission error before any
+          write; access connector missing role → same; wrong catalog in the bundle → deploy fails fast.</dd>
+      </dl>
+    </div>
+
+    <div class="step s-orch">
+      <div class="step-head"><h3>7.7 Databricks Workflows — one job, three tasks</h3></div>
+      <div class="step-meta"><span class="chip">Workflows</span><span class="chip">cron 02:00 UTC</span><span class="chip ok">compute only</span></div>
+      <dl>
+        <dt>Function</dt><dd>Runs Bronze → Silver → Gold as dependent tasks on one cluster, retries transient
+          failures, enforces a timeout, and emails on failure.</dd>
+        <dt>Configuration</dt><dd class="small">Single job cluster (<code>num_workers: 0</code>,
+          <code>Standard_DS3_v2</code>, DBR 15.4 LTS, 10-minute auto-termination), task dependencies,
+          <code>max_concurrent_runs: 1</code>, retries 2 with backoff, timeout 30 min, email notifications.</dd>
+        <dt>Why this choice</dt><dd class="why">Workflows is included with the workspace: no Airflow, no Logic App,
+          no Functions glue code. One cluster start for three tasks is the single biggest cost decision in this
+          plan — three separate jobs would triple startup time and cost.</dd>
+        <dt>Alternatives rejected</dt><dd class="small"><span class="tag">Azure Data Factory</span> per-activity
+          pricing and another service to learn; <span class="tag">Airflow on a VM</span> an always-on server;
+          <span class="tag">three separate jobs</span> triple the minimum billing.</dd>
+        <dt>Cost</dt><dd class="small">Orchestration itself free; the shared cluster is the cost (§10).</dd>
+        <dt>Failure modes</dt><dd class="small">Cluster quota in the region → deploy fails, request quota early;
+          task timeout → retries then email; concurrent runs → <code>max_concurrent_runs</code> queues them.</dd>
+      </dl>
+    </div>
+
+    <div class="step s-uc">
+      <div class="step-head"><h3>7.8 Schema drift — contracts at three checkpoints</h3></div>
+      <div class="step-meta"><span class="chip">contracts</span><span class="chip">Delta schema evolution</span><span class="chip ok">≈ $0.10</span></div>
+      <dl>
+        <dt>Function</dt><dd>Compares source headers and staged schemas to versioned JSON contracts; auto-evolves
+          additive changes, stops on breaking ones, and logs every event.</dd>
+        <dt>Configuration</dt><dd class="small">CI contract tests; Bronze read-time header check (read header before
+          binding the schema); Silver pre-write comparison against the Delta table schema; weekly catalog audit.
+          Events appended to <code>ecommerce.ops.schema_drift_events</code>.</dd>
+        <dt>Why this choice</dt><dd class="why">Drift is silent by nature. Delta's schema evolution makes the safe
+          part cheap; the contract makes the unsafe part loud. The check runs inside the existing job, so it adds
+          no service and no cost.</dd>
+        <dt>Alternatives rejected</dt><dd class="small"><span class="tag">Let Spark infer</span> how silent
+          corruption happens; <span class="tag">schema registry only</span> does not cover CSV batches.</dd>
+        <dt>Cost</dt><dd class="small">Negligible; the audit is part of the weekly maintenance job.</dd>
+        <dt>Failure modes</dt><dd class="small">False positive on column reorder → compare sets, not order;
+          contract out of date → the contract is the source of truth and the fix is a PR.</dd>
+      </dl>
+    </div>
+
+    <div class="step s-orch">
+      <div class="step-head"><h3>7.9 Notifications, budgets and cost attribution</h3></div>
+      <div class="step-meta"><span class="chip">Workflow notifications</span><span class="chip">Azure budgets</span><span class="chip ok">≈ $0</span></div>
+      <dl>
+        <dt>Function</dt><dd>Answers: did the pipeline run, is the data fresh, what did today cost, and will the
+          month stay under $16?</dd>
+        <dt>Configuration</dt><dd class="small">Job email notifications on failure and duration; Azure budget
+          $5/$10/$15 with forecast alerts; <code>system.billing.usage</code> queried weekly for DBU per job;
+          optional Azure Monitor alert on workspace-level failures.</dd>
+        <dt>Why this choice</dt><dd class="why">Notifications are free and cover the failure mode that matters
+          (the schedule silently stops). Budgets are the only control that survives a mistake in code, and
+          system tables give per-job cost without a third-party tool.</dd>
+        <dt>Alternatives rejected</dt><dd class="small"><span class="tag">Grafana/Prometheus</span> a server to
+          watch a job that runs once a day; <span class="tag">Databricks SQL dashboards</span> a warehouse to keep
+          warm.</dd>
+        <dt>Cost</dt><dd class="small">≈ $0; system table queries are cheap.</dd>
+        <dt>Failure modes</dt><dd class="small">Alert fatigue → one alert per symptom; system tables delayed →
+          read them the next day, not in the failure path.</dd>
+      </dl>
+    </div>
+
+    <div class="step s-ci">
+      <div class="step-head"><h3>7.10 CI/CD — bundles from GitHub Actions</h3></div>
+      <div class="step-meta"><span class="chip">Databricks Asset Bundles</span><span class="chip">GitHub OIDC</span><span class="chip ok">$0</span></div>
+      <dl>
+        <dt>Function</dt><dd>Tests on PR, deploy on main, run the pipeline from CI when needed, roll back by
+          reverting the commit.</dd>
+        <dt>Configuration</dt><dd class="small"><code>databricks.yml</code> with dev/prod targets; PR job runs ruff,
+          pytest (delta-spark), <code>databricks bundle validate</code>; deploy uses OIDC to Azure for infra and a
+          Databricks service principal token for the workspace.</dd>
+        <dt>Why this choice</dt><dd class="why">Bundles keep job definitions, schedules and code in one versioned
+          unit, so “what is deployed?” is a git question. OIDC removes long-lived Azure secrets; the Databricks
+          token is scoped to the workspace.</dd>
+        <dt>Alternatives rejected</dt><dd class="small"><span class="tag">Clicking jobs in the workspace</span>
+          unreviewable; <span class="tag">Terraform-only</span> verbose for job graphs; <span class="tag">Azure
+          DevOps</span> fine, but GitHub is where the repo already lives.</dd>
+        <dt>Cost</dt><dd class="small">$0 (free tier for a private repo is enough).</dd>
+        <dt>Failure modes</dt><dd class="small">Token expired → deploy fails before touching prod; bundle drift →
+          <code>bundle validate</code> in CI; wrong target → separate workspace URL per target.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section id="streaming">
+    <h2><span class="secnum">08</span> Streaming without an always-on bus</h2>
+    <p class="sec-sub">The AWS design used Kinesis + Firehose, then deliberately avoided a 24×7 Spark job.
+      Azure's equivalent trap is Event Hubs: a Basic namespace is ≈ $11/month before a single event, which is
+      most of this budget.</p>
+
+    <div class="table-wrap">
+      <table>
+        <caption>Three streaming options, one chosen</caption>
+        <thead><tr><th style="width:22%">Option</th><th style="width:20%">Cost</th><th style="width:22%">Freshness</th><th>Verdict</th></tr></thead>
+        <tbody>
+          <tr><td><b>Auto Loader on files</b></td><td>Inside the daily job (~$0)</td><td>Minutes to hours (job cadence)</td><td><b>Default.</b> Generator writes JSONL to <code>raw/events/</code>; Auto Loader ingests incrementally with checkpoints.</td></tr>
+          <tr><td><b>Event Hubs + Structured Streaming</b></td><td>≈ $11/month (Basic, 1 TU) + compute</td><td>Seconds</td><td>Demo only: create namespace, run a 1-hour demo, delete the same day.</td></tr>
+          <tr><td><b>Always-on streaming cluster</b></td><td>Hundreds per month</td><td>Seconds</td><td>Rejected — would consume the entire 6-month budget in weeks.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note warn">
+      <b>Freshness is a product decision, not an accident.</b> The pipeline is near-real-time *between runs*;
+      if a demo needs sub-minute latency, enable Event Hubs for that day and delete it afterwards. The plan
+      never leaves a metered namespace running.
+    </div>
+
+    <h3>What the generator does</h3>
+    <p class="small">Python + Faker writes one JSONL file per minute to <code>raw/events/YYYY/MM/DD/</code>
+      (local first; an optional <code>--eventhub</code> flag publishes to Event Hubs when the demo namespace
+      exists). Auto Loader picks files up by arrival order; Silver dedupes on <code>event_id</code>.</p>
+  </section>
+
+  <!-- 9 -->
+  <section id="schedule">
+    <h2><span class="secnum">09</span> Schedule &amp; Workflows</h2>
+    <p class="sec-sub">Three schedules, all enforced by Databricks Workflows. One cluster start per run is
+      the rule that keeps the bill predictable.</p>
+
+    <div class="table-wrap">
+      <table>
+        <caption>Workflow definitions</caption>
+        <thead><tr><th style="width:16%">Schedule (UTC)</th><th style="width:22%">Job / tasks</th><th style="width:22%">Compute</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td><b>02:00 daily</b></td><td><code>ecommerce_daily</code>: bronze → silver → gold</td><td>Job cluster, single node, 10-min stop</td><td>One startup for three tasks; failure email arrives before work</td></tr>
+          <tr><td><b>03:00 Sunday</b></td><td><code>ecommerce_maintenance</code>: OPTIMIZE, VACUUM, drift audit</td><td>Same cluster shape</td><td>Compaction and history control weekly</td></tr>
+          <tr><td><b>manual</b></td><td><code>ecommerce_stream_demo</code>: Auto Loader only, 15-min cadence</td><td>Job cluster</td><td>Only when a demo needs faster freshness; disabled otherwise</td></tr>
+          <tr><td><b>manual</b></td><td><code>ecommerce_backfill</code>: date-range parameters</td><td>Job cluster</td><td>Replays a range; concurrency 1</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Task graph</h3>
+    <pre><code>ecommerce_daily
+├── bronze_ingest      (Auto Loader: olist + events)      ~6 min
+├── silver_build       (DQ · drift · MERGE)               ~8 min   depends on bronze_ingest
+└── gold_build         (facts · dims · aggregates)        ~5 min   depends on silver_build
+
+ecommerce_maintenance
+├── optimize_vacuum    (all Silver/Gold tables)           ~3 min
+└── drift_audit        (catalog vs contracts)             ~1 min   depends on optimize_vacuum</code></pre>
+
+    <div class="note">
+      <b>Why one cluster, three tasks:</b> Databricks bills VM time per minute and DBUs per second. Three separate
+      jobs would pay three cluster startups (~2–4 minutes each) for the same work; one job with a task graph pays
+      one.
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section id="cost">
+    <h2><span class="secnum">10</span> Cost model</h2>
+    <p class="sec-sub">The arithmetic that decides the architecture. Databricks bills <b>DBU + Azure VM</b>, so
+      both lines are estimated. Rates are list prices; verify in the Azure Pricing Calculator.</p>
+
+    <h3>Assumptions</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>Right-sizing assumptions</caption>
+        <thead><tr><th style="width:36%">Assumption</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>Data volume</td><td>≈ 1 GB/month raw; ≈ 10 GB total in ADLS</td></tr>
+          <tr><td>Cluster</td><td>Single node, <code>Standard_DS3_v2</code> (4 vCPU / 14 GiB), driver only</td></tr>
+          <tr><td>DBU rate</td><td>2 DBU/hour per DS3_v2 node; ≈ $0.30–$0.55 per DBU depending on tier</td></tr>
+          <tr><td>VM rate</td><td>≈ $0.30/hour pay-as-you-go (region-dependent)</td></tr>
+          <tr><td>Runtime per day</td><td>bronze 6 min + silver 8 min + gold 5 min ≈ 19 min (one cluster start)</td></tr>
+          <tr><td>Tier</td><td>Premium (needed for Unity Catalog)</td></tr>
+          <tr><td>Credits</td><td>Azure $200 / 30 days + Databricks trial credits (14 days) cover the build phase</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Monthly line items</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>Steady state after credits — ≈ $11–12 total</caption>
+        <thead><tr><th style="width:34%">Item</th><th style="width:36%">Usage</th><th>Cost</th></tr></thead>
+        <tbody>
+          <tr><td>Databricks VM — daily job</td><td>19 min/day × 30 × $0.30/hr</td><td>$2.85</td></tr>
+          <tr><td>Databricks DBU — daily job</td><td>2 DBU/hr × 9.5 hr/month × $0.40</td><td>$3.80</td></tr>
+          <tr><td>VM + DBU — weekly maintenance</td><td>4 min × 4.3 × rates above</td><td>$0.30</td></tr>
+          <tr><td>Interactive dev (after trial)</td><td>≈ 30 min/week on a single node</td><td>$2.00</td></tr>
+          <tr><td>ADLS Gen2 storage</td><td>10 GB hot + transactions</td><td>$0.30</td></tr>
+          <tr><td>Terraform state storage</td><td>tiny container</td><td>$0.10</td></tr>
+          <tr><td>Networking / monitoring</td><td>egress negligible</td><td>$0.10</td></tr>
+          <tr style="background:#0d1a2e"><td><b>Total</b></td><td></td><td><b>≈ $9.45–$12</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note">
+      <b>Six-month runway:</b> at ≈ $12/month, six months ≈ <b>$72</b> — under the $100 cap with room for a
+      demo or two. The trial credits absorb the first two weeks, when experimentation is heaviest.
+    </div>
+
+    <h3>Scenarios</h3>
+    <div class="grid g3">
+      <div class="card"><h4 style="margin-top:0">Idle / portfolio</h4><p class="small">Schedules disabled, data at rest. <b class="ok">≈ $0.50/month</b> (storage only).</p></div>
+      <div class="card"><h4 style="margin-top:0">Steady state</h4><p class="small">Daily job + weekly maintenance + light dev. <b class="gold">≈ $10–12/month</b>. This is the planning number.</p></div>
+      <div class="card"><h4 style="margin-top:0">Demo week</h4><p class="small">15-minute Auto Loader runs + an Event Hubs day. <b class="warn">≈ $15–20</b> that month, still near the cap.</p></div>
+    </div>
+
+    <h3>What would blow the budget</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>Known traps and their guardrails</caption>
+        <thead><tr><th style="width:36%">Trap</th><th style="width:24%">Cost</th><th>Guardrail</th></tr></thead>
+        <tbody>
+          <tr><td>All-purpose cluster left running</td><td>≈ $0.30 VM + $0.80 DBU per hour → hundreds/month</td><td>Auto-termination 10 min; interactive dev in local Docker by default</td></tr>
+          <tr><td>Event Hubs namespace left on</td><td>≈ $11/month</td><td>Demo-day only; delete in the same run</td></tr>
+          <tr><td>Three separate jobs instead of one</td><td>+2–4 min startup each run</td><td>Task graph in one job</td></tr>
+          <tr><td>Multi-node cluster for 10 GB data</td><td>2–4× the bill</td><td>Single node; scale only when a job exceeds 30 min</td></tr>
+          <tr><td>SQL warehouse always on</td><td>$0.40–$1+/hour</td><td>Serverless, auto-stop; no dashboards</td></tr>
+          <tr><td>Hourly Auto Loader job</td><td>16 extra cluster starts/day ≈ +$10–15/month</td><td>Daily by default; 15-minute runs only for demos</td></tr>
+          <tr><td>Repeated full rebuilds</td><td>scan + shuffle cost</td><td>MERGE and scoped overwrite, never full refresh</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 11 -->
+  <section id="reliability">
+    <h2><span class="secnum">11</span> Reliability</h2>
+    <p class="sec-sub">What happens on the second run, the bad row, and the morning after a failure.</p>
+
+    <h3>Idempotency</h3>
+    <ul>
+      <li>Delta MERGE on natural keys with a deterministic tie-break (<code>_ingest_ts</code>, then hash).</li>
+      <li><code>trigger(availableNow=True)</code> processes what exists and stops; checkpoints prevent reprocessing.</li>
+      <li>Explicit <code>start_date</code>/<code>end_date</code> job parameters — no job infers its range from a
+        possibly broken table.</li>
+      <li>Quarantine writes are keyed on date/reason, so a rerun replaces rather than duplicates.</li>
+    </ul>
+
+    <h3>Late data, duplicates, replay</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>Handling event-time problems</caption>
+        <thead><tr><th style="width:26%">Problem</th><th style="width:40%">Handling</th><th>Check</th></tr></thead>
+        <tbody>
+          <tr><td>Duplicate event</td><td>MERGE on <code>event_id</code>; Bronze keeps both copies as received</td><td>no duplicate keys in Silver</td></tr>
+          <tr><td>Late event</td><td>Silver MERGEs it; Gold recomputes a 3-day lookback</td><td>older-day counts stable</td></tr>
+          <tr><td>Backfill range</td><td>manual job run with date parameters, concurrency 1</td><td>compare Gold <code>VERSION AS OF</code> before/after</td></tr>
+          <tr><td>Bad source file</td><td>Bronze re-read (idempotent) + Silver MERGE</td><td>counts and hashes per day</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Failure catalogue</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>Operational failures and responses</caption>
+        <thead><tr><th style="width:28%">Symptom</th><th style="width:30%">Likely cause</th><th>Response</th></tr></thead>
+        <tbody>
+          <tr><td>Task fails in &lt; 60 s</td><td>Missing UC grant, bad path, missing secret</td><td>Read the task error; check external location and grants</td></tr>
+          <tr><td>Run takes 5× longer</td><td>Small-file explosion or accidental full scan</td><td>Timeout stops it; run maintenance; check partition pruning</td></tr>
+          <tr><td>Quarantine ratio &gt; 1%</td><td>Upstream format change</td><td>Inspect samples, fix rules, replay</td></tr>
+          <tr><td>Schedule stops silently</td><td>Cluster quota, expired token, deleted job</td><td>Email notification + weekly check of run history</td></tr>
+          <tr><td>Budget alert at $10</td><td>Cluster left on or a new service</td><td>Pause schedules, inspect <code>system.billing.usage</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 12 -->
+  <section id="drift">
+    <h2><span class="secnum">12</span> Schema drift</h2>
+    <p class="sec-sub">Same policy as the AWS plan, implemented with contracts and Delta schema evolution.</p>
+
+    <div class="table-wrap">
+      <table>
+        <caption>Drift classes and policy</caption>
+        <thead><tr><th style="width:22%">Drift</th><th style="width:22%">Policy</th><th>Mechanism</th></tr></thead>
+        <tbody>
+          <tr><td>Additive optional column</td><td class="ok">Auto-evolve + alert</td><td><code>mergeSchema</code> / <code>ALTER TABLE ADD COLUMN</code>, contract version bump</td></tr>
+          <tr><td>Additive non-null column</td><td class="warn">Quarantine + alert</td><td>rows missing it quarantined; contract PR required to accept</td></tr>
+          <tr><td>Safe widening</td><td class="ok">Auto-evolve</td><td>cast test + <code>ALTER COLUMN TYPE</code></td></tr>
+          <tr><td>Rename / drop / narrowing</td><td class="bad">Stop</td><td>job aborts before write; contract bump + backfill plan</td></tr>
+          <tr><td>Enum grows</td><td class="warn">Warn</td><td>metric + drift event</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="small">Checkpoints: CI contract tests → Bronze header check → Silver pre-write comparison →
+      weekly catalog audit. Every detection appends to <code>ecommerce.ops.schema_drift_events</code>
+      (table, change type, policy, contract version, job run id).</p>
+
+    <div class="note warn">
+      <b>Rule:</b> auto-evolve only what cannot change the meaning of an existing row. A stopped pipeline is
+      cheap; a silently re-interpreted column is not.
+    </div>
+  </section>
+
+  <!-- 13 -->
+  <section id="security">
+    <h2><span class="secnum">13</span> Security &amp; infrastructure as code</h2>
+    <p class="sec-sub">Identity-based access, no storage keys, and infrastructure that can be deleted whole.</p>
+
+    <h3>Access model</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>Who can do what</caption>
+        <thead><tr><th style="width:26%">Principal</th><th style="width:38%">Access</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td>You (Entra ID user)</td><td>Workspace admin; UC <code>MANAGE</code> on the catalog</td><td>Console and SQL</td></tr>
+          <tr><td>Access connector (managed identity)</td><td><code>Storage Blob Data Contributor</code> on the lake</td><td>UC external locations — no keys anywhere</td></tr>
+          <tr><td>Databricks service principal</td><td>UC <code>USE</code> + <code>MODIFY</code> on schemas; job run</td><td>CI deploys and runs</td></tr>
+          <tr><td>GitHub Actions (OIDC)</td><td>Federated credential on an Azure app registration</td><td>Terraform apply without stored secrets</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ul>
+      <li>No storage account keys, no SAS tokens in code; UC external locations use the managed identity.</li>
+      <li>No Key Vault in the minimal design — the only CI secret is the Databricks token, stored as a GitHub secret.</li>
+      <li>No private endpoints (cost + complexity); public endpoints with identity-based access are acceptable
+        for a personal project. Note the trade-off explicitly in the README.</li>
+      <li>Azure budgets are the circuit breaker; UC audit logs (<code>system.access.audit</code>) show who did what.</li>
+    </ul>
+
+    <h3>Terraform layout</h3>
+    <pre><code>terraform/
+├── main.tf              # azurerm + databricks providers, backend (azurerm)
+├── modules/
+│   ├── storage/         # ADLS Gen2 account, containers, lifecycle
+│   ├── workspace/       # Databricks workspace (Premium), access connector
+│   ├── catalog/         # UC metastore/catalog/schemas/external locations
+│   ├── jobs/            # (optional) job definitions, else bundles own them
+│   └── budgets/         # cost alerts
+└── dev.tfvars</code></pre>
+    <p class="small muted">Terraform owns infrastructure; <b>Databricks Asset Bundles own jobs and notebooks</b>.
+      That split keeps job iteration fast and infrastructure changes reviewable.</p>
+  </section>
+
+  <!-- 14 -->
+  <section id="cicd">
+    <h2><span class="secnum">14</span> CI/CD</h2>
+    <p class="sec-sub">Tests gate the merge; the merge deploys a bundle; rollback is a revert.</p>
+
+    <div class="table-wrap">
+      <table>
+        <caption>What runs on a PR vs on main</caption>
+        <thead><tr><th style="width:18%">Stage</th><th style="width:34%">On PR</th><th style="width:28%">On main</th><th>Gate</th></tr></thead>
+        <tbody>
+          <tr><td>Lint</td><td><code>ruff</code>, <code>terraform fmt -check</code></td><td>—</td><td>Blocking</td></tr>
+          <tr><td>Tests</td><td>pytest with pyspark + delta-spark, contract tests</td><td>—</td><td>Blocking</td></tr>
+          <tr><td>Bundle</td><td><code>databricks bundle validate -t dev</code></td><td><code>bundle deploy -t dev</code></td><td>Auth via service principal</td></tr>
+          <tr><td>Infra</td><td><code>terraform plan</code> (OIDC, read-only role)</td><td><code>terraform apply</code></td><td>Plan reviewed</td></tr>
+          <tr><td>Smoke</td><td>—</td><td><code>databricks bundle run</code> a 3-day range, assert counts</td><td>Fail → keep previous deploy</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Auth without long-lived Azure secrets</h3>
+    <pre><code>permissions:
+  id-token: write
+  contents: read
+
+steps:
+  - uses: azure/login@v2
+    with:
+      client-id: ${{ vars.AZURE_CLIENT_ID }}
+      tenant-id: ${{ vars.AZURE_TENANT_ID }}
+      subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+  - uses: databricks/setup-cli@main
+
+  - run: databricks bundle validate -t dev
+    env:
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}</code></pre>
+    <p class="small muted">The Databricks token belongs to a service principal; rotate it quarterly. A future
+      upgrade is workspace OAuth (M2M) with the same bundle commands.</p>
+  </section>
+
+  <!-- 15 -->
+  <section id="roadmap">
+    <h2><span class="secnum">15</span> Roadmap</h2>
+    <p class="sec-sub">Eight phases; the expensive half (Azure resources) starts only after the code runs locally.</p>
+
+    <div class="table-wrap">
+      <table>
+        <caption>Phases and definition of done</caption>
+        <thead><tr><th style="width:8%">Phase</th><th style="width:34%">Deliverable</th><th style="width:38%">Done when</th><th>Est. cost</th></tr></thead>
+        <tbody>
+          <tr><td><b>P0</b></td><td>Local repo, contracts, tests, delta-spark Docker image, CI skeleton</td><td>pytest green in container; ruff clean</td><td>$0</td></tr>
+          <tr><td><b>P1</b></td><td>Azure baseline: RG, ADLS, access connector, workspace, budgets</td><td><code>terraform apply</code> clean; budget alerts received</td><td>≈ $0</td></tr>
+          <tr><td><b>P2</b></td><td>Unity Catalog catalog/schemas/external location</td><td>a test table can be created and read</td><td>≈ $0.10</td></tr>
+          <tr><td><b>P3</b></td><td>Bronze job + first run on real CSVs</td><td>counts match; Delta table visible in UC</td><td>≈ $0.30</td></tr>
+          <tr><td><b>P4</b></td><td>Silver + Gold jobs with MERGE and DQ</td><td>rerun is idempotent; revenue reconciles</td><td>≈ $0.60</td></tr>
+          <tr><td><b>P5</b></td><td>Daily Workflow + notifications + maintenance</td><td>scheduled run green; failure email works</td><td>≈ $0.30</td></tr>
+          <tr><td><b>P6</b></td><td>Bundles + GitHub Actions deploy</td><td>merge deploys; smoke passes; rollback works</td><td>≈ $0.10</td></tr>
+          <tr><td><b>P7</b></td><td>Streaming demo (Auto Loader, optional Event Hubs day)</td><td>events land; duplicate collapses; namespace deleted</td><td>≈ $0.50</td></tr>
+          <tr><td><b>P8</b></td><td>Drills, README, cost report, teardown</td><td>backfill reproduces Gold; workspace can be deleted</td><td>≈ $0.30</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">Build-phase total ≈ $2–3 after free credits; the steady state is §10.</p>
+  </section>
+
+  <!-- 16 -->
+  <section id="teardown">
+    <h2><span class="secnum">16</span> Cost cap &amp; teardown</h2>
+    <p class="sec-sub">Two switches: pause the schedule (keep data) and delete the resource group (keep the repo).</p>
+
+    <h3>Pause</h3>
+    <pre><code>databricks jobs list --output json | jq -r '.[] | "\(.job_id) \(.settings.name)"'
+databricks jobs update --job-id &lt;id&gt; --json '{"schedule": {"pause_status": "PAUSED"}}'</code></pre>
+    <p class="small">Idle cost is storage only (≈ $0.50/month). Every cluster is a job cluster and stops by itself.</p>
+
+    <h3>Delete</h3>
+    <pre><code>az group delete --name rg-ecommerce-lakehouse --yes --no-wait
+az costmanagement query --type ActualCost --timeframe MonthToDate \
+  --scope "/subscriptions/&lt;sub&gt;" --dataset '{"granularity":"Daily"}'</code></pre>
+    <p class="small muted">The workspace, storage, budgets and access connector all disappear with the resource
+      group. Keep the repository and this plan — they are the artefact.</p>
+
+    <div class="note bad">
+      <b>Hard cap:</b> if the $15 alert fires, pause workflows first, then delete the Event Hubs namespace and any
+      all-purpose cluster. Do not delete the storage account unless you mean to lose the lake.
+    </div>
+  </section>
+
+  <!-- 17 -->
+  <section id="decisions">
+    <h2><span class="secnum">17</span> Decision log</h2>
+    <p class="sec-sub">Platform choices that a reviewer should be able to challenge.</p>
+
+    <div class="table-wrap">
+      <table>
+        <caption>ADR summary</caption>
+        <thead><tr><th style="width:20%">Decision</th><th style="width:22%">Rejected</th><th style="width:36%">Why</th><th>Revisit when</th></tr></thead>
+        <tbody>
+          <tr><td><b>Delta Lake, not Iceberg</b></td><td>Iceberg, Hudi, plain Parquet</td><td>Native on Databricks; no extra config; UniForm preserves Iceberg compatibility</td><td>Other engines must write the tables</td></tr>
+          <tr><td><b>Unity Catalog (Premium)</b></td><td>Hive metastore, mounts with keys</td><td>Lineage, grants, external locations; the modern default</td><td>Premium cost proves prohibitive → Standard + Hive</td></tr>
+          <tr><td><b>Auto Loader, no Event Hubs</b></td><td>Event Hubs + Structured Streaming</td><td>No hourly floor; incremental with checkpoints</td><td>Sub-minute freshness becomes a real requirement</td></tr>
+          <tr><td><b>One job, three tasks</b></td><td>Three separate jobs</td><td>One cluster start per day is the biggest cost lever</td><td>A task needs a different cluster shape</td></tr>
+          <tr><td><b>Single-node job cluster</b></td><td>Multi-node, serverless</td><td>10 GB data; driver-only is enough; cheapest predictable option</td><td>A job exceeds 30 min or needs parallelism</td></tr>
+          <tr><td><b>Terraform + Bundles</b></td><td>Terraform-only, console-only, ADF</td><td>Infra reviewable; jobs versioned with code</td><td>Jobs need cross-workspace reuse</td></tr>
+          <tr><td><b>GitHub Actions + OIDC</b></td><td>Azure DevOps, static secrets</td><td>Repo already on GitHub; no Azure secrets stored</td><td>Enterprise policy mandates Azure DevOps</td></tr>
+          <tr><td><b>No private networking</b></td><td>Private endpoints, VNet injection</td><td>Cost and complexity with no threat model here</td><td>Real data or regulated environment</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 18 -->
+  <section id="appendix">
+    <h2><span class="secnum">18</span> Appendix</h2>
+    <p class="sec-sub">Repository shape, bundle skeleton, commands, vocabulary.</p>
+
+    <h3>Repository layout</h3>
+    <pre><code>ecommerce-azure-databricks/
+├── databricks.yml                 # bundle: target dev, workspace host
+├── resources/
+│   ├── jobs.yml                   # daily, maintenance, stream-demo, backfill
+│   └── schemas.yml                # (optional) catalog/schema declarations
+├── src/
+│   ├── bronze_ingest.py
+│   ├── silver_build.py
+│   ├── gold_build.py
+│   ├── maintenance.py
+│   └── drift_audit.py
+├── lib/                           # transforms, contracts, pure logic
+├── contracts/*.json               # one per source
+├── tests/                         # pytest + delta-spark
+├── terraform/                     # infra only
+├── scripts/                       # local runner + dev tasks
+├── docker/dev.Dockerfile          # Spark 3.5 + Delta + pytest
+├── ingest/upload_raw.py           # azcopy wrapper + dry run
+├── .github/workflows/{pr,deploy}.yml
+└── README.md</code></pre>
+
+    <h3>Bundle skeleton</h3>
+    <pre><code>bundle:
+  name: ecommerce-azure-databricks
+
+workspace:
+  host: https://adb-&lt;workspace-id&gt;.azuredatabricks.net
+
+targets:
+  dev:
+    default: true
+    workspace:
+      root_path: /Workspace/Users/&lt;you&gt;/.bundle/${bundle.name}/${bundle.target}
+
+resources:
+  jobs:
+    ecommerce_daily:
+      name: ecommerce_daily
+      schedule:
+        quartz_cron_expression: "0 0 2 * * ?"
+        timezone_id: UTC
+        pause_status: PAUSED        # flip to UNPAUSED when ready
+      max_concurrent_runs: 1
+      email_notifications:
+        on_failure: ["&lt;you&gt;@example.com"]
+      job_clusters:
+        - job_cluster_key: small
+          new_cluster:
+            spark_version: 15.4.x-scala2.12
+            node_type_id: Standard_DS3_v2
+            num_workers: 0
+            autotermination_minutes: 10
+            spark_conf:
+              spark.databricks.cluster.profile: singleNode
+              spark.master: local[*]
+      tasks:
+        - task_key: bronze
+          job_cluster_key: small
+          notebook_task: { notebook_path: ../src/bronze_ingest.py }
+        - task_key: silver
+          depends_on: [{ task_key: bronze }]
+          job_cluster_key: small
+          notebook_task: { notebook_path: ../src/silver_build.py }
+        - task_key: gold
+          depends_on: [{ task_key: silver }]
+          job_cluster_key: small
+          notebook_task: { notebook_path: ../src/gold_build.py }</code></pre>
+
+    <h3>CLI cheat sheet</h3>
+    <pre><code>az login
+az account show
+databricks auth login --host https://adb-&lt;id&gt;.azuredatabricks.net
+databricks bundle validate -t dev
+databricks bundle deploy -t dev
+databricks bundle run ecommerce_daily -t dev
+databricks jobs list
+az storage fs file list --account-name &lt;storage&gt; --file-system lake --path raw/olist
+az group delete --name rg-ecommerce-lakehouse --yes --no-wait</code></pre>
+
+    <h3>Glossary</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>Terms</caption>
+        <thead><tr><th style="width:22%">Term</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><b>DBU</b></td><td>Databricks Unit — the compute billing unit; billed with the underlying Azure VM.</td></tr>
+          <tr><td><b>Job cluster</b></td><td>Ephemeral cluster created for one job run and terminated afterwards.</td></tr>
+          <tr><td><b>Auto Loader</b></td><td>Incremental file ingestion (<code>cloudFiles</code>) with checkpoints and schema hints.</td></tr>
+          <tr><td><b>Unity Catalog</b></td><td>Governance layer: catalog → schema → table, with grants, lineage and external locations.</td></tr>
+          <tr><td><b>External location</b></td><td>UC object granting access to a storage path through a managed identity.</td></tr>
+          <tr><td><b>Bundle</b></td><td>Databricks Asset Bundle: YAML + code deployed as one versioned unit.</td></tr>
+          <tr><td><b>Z-order / liquid clustering</b></td><td>Data layout techniques to skip files; liquid clustering is the modern default.</td></tr>
+          <tr><td><b>Time travel</b></td><td>Reading a Delta table as of a version or timestamp.</td></tr>
+          <tr><td><b>UniForm</b></td><td>Delta feature that writes Iceberg metadata alongside, for cross-engine reads.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 19 -->
+  <section id="sources">
+    <h2><span class="secnum">19</span> Sources</h2>
+    <ul class="small">
+      <li><a href="https://azure.microsoft.com/pricing/details/databricks/">Azure Databricks pricing</a> — DBU rates by tier.</li>
+      <li><a href="https://azure.microsoft.com/pricing/details/storage/data-lake/">ADLS Gen2 pricing</a> — storage and transactions.</li>
+      <li><a href="https://azure.microsoft.com/free/">Azure free account</a> — $200 credit, 12-month services.</li>
+      <li><a href="https://docs.databricks.com/aws/en/delta/">Delta Lake on Databricks</a> — MERGE, time travel, OPTIMIZE, UniForm.</li>
+      <li><a href="https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/">Auto Loader</a> — cloudFiles options and checkpoints.</li>
+      <li><a href="https://docs.databricks.com/aws/en/data-governance/unity-catalog/">Unity Catalog</a> — catalogs, external locations, grants.</li>
+      <li><a href="https://docs.databricks.com/aws/en/dev-tools/bundles/">Databricks Asset Bundles</a> — deploy jobs from Git.</li>
+      <li><a href="https://learn.microsoft.com/azure/cost-management-billing/costs/tutorial-acm-create-budgets">Azure budgets</a> — alerts and forecast.</li>
+      <li><a href="https://learn.microsoft.com/azure/databricks/administration-guide/system-tables/billing">Billing system tables</a> — per-job cost attribution.</li>
+    </ul>
+  </section>
+
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p><b>Azure Databricks E-commerce Lakehouse — Build Plan</b> · draft v1 · 28 Nov 2026</p>
+    <p>Prices are list-price estimates, not a quote. Verify with the Azure Pricing Calculator and the
+      Databricks pricing page before committing; keep the $15 budget alert in place.</p>
+    <p class="small">Scope reminder: the pipeline stops at the Gold zone. Dashboards, BI and ML are out of scope.</p>
+  </div>
+</footer>
+</body>
+</html>
