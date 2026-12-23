@@ -5,17 +5,17 @@ variables:
   catalog:
     default: ecommerce
   raw_base:
-    default: abfss://lake@<storage>.dfs.core.windows.net/raw
+    default: abfss://lake@stecommercelake29p4zd.dfs.core.windows.net/raw
   checkpoint_base:
-    default: abfss://lake@<storage>.dfs.core.windows.net/checkpoints
+    default: abfss://lake@stecommercelake29p4zd.dfs.core.windows.net/checkpoints
   alert_email:
-    default: you@example.com
+    default: mtringuyen2112@gmail.com
 
 workspace:
-  host: https://adb-<workspace-id>.azuredatabricks.net
+  host: https://adb-7405617341794777.17.azuredatabricks.net
 
 targets:
   dev:
     default: true
     workspace:
-      root_path: /Workspace/Users/<you>/.bundle/${bundle.name}/${bundle.target}
+      root_path: /Workspace/Users/mtringuyen2112@gmail.com/.bundle/${bundle.name}/${bundle.target}
