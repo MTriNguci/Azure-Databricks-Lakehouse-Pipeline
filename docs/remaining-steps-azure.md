@@ -1,7 +1,7 @@
 # Remaining Steps — Azure/Databricks
 
-> Local half **done and verified**. Azure baseline exists: workspace, project lake, budgets. Dataset has
-> not been downloaded, and there are no Unity Catalog objects or runs yet.
+> Local half **done and verified**. Azure baseline exists: workspace, project lake, budgets, Unity Catalog
+> catalog/schemas/external location, and the raw Olist files are uploaded. No pipeline run has happened yet.
 > Full instructions: `azure-databricks-setup-guide.md` · design: `azure-databricks-pipeline-plan.html`.
 
 ---
@@ -25,6 +25,10 @@
 | Databricks workspace | `myDatabricksWS` in `myAzFreeResource`, Southeast Asia, **trial** SKU, URL `adb-7405617341794777.17.azuredatabricks.net`; SCC on, managed VNet (no customer VNet), managed RG `myAzMRG` |
 | Project lake | `stecommercelake29p4zd` in `rg-ecommerce-lakehouse` — StorageV2, Standard_LRS, HNS on, TLS 1.2, public blob off, shared key off, container `lake`; access connector identity and user both have Storage Blob Data Contributor |
 | Budgets | `ecommerce-monthly-5`, `-10`, `-15` (monthly, actual + forecasted alerts to the account email) |
+| Databricks account / auth | account `b3edc07a-…`, workspace 7405617341794777, **PREMIUM** tier in the account API; CLI profiles `dev` (workspace OAuth) and `acc` (account OAuth); `databricks bundle validate` OK |
+| Unity Catalog | metastore `metastore_azure_southeastasia` (`3e6e9fe1-0677-4e49-be97-cd601426e4f7`) assigned to `myDatabricksWS`; catalog `ecommerce` (storage root `abfss://lake@stecommercelake29p4zd.dfs.core.windows.net/unity_catalog/ecommerce`); schemas `bronze`, `silver`, `gold`, `ops`; credential `ecommerce_lake` (access connector `unity-catalog-access-connector`) and external location `ecommerce_lake` |
+| Raw data | 9 Olist CSVs in `abfss://lake@stecommercelake29p4zd.dfs.core.windows.net/raw/olist/ingest_date=2026-12-23/` |
+| Access notes | guest UPN `mtringuyen2112_gmail.com#EXT#@mtringuyen2112gmail.onmicrosoft.com` has workspace ADMIN; account API required assigning that principal to the workspace; Databricks workspace ingress policy allows API access |
 
 Reproduce the last two at any time:
 
@@ -71,12 +75,15 @@ docker run --rm -v "${PWD}:/workspace" -w /workspace ecommerce-delta-dev:3.5 `
 
 ## 4. Infrastructure and Unity Catalog (≈2 hours, ≈ $0.10)
 
-- [ ] Terraform state storage + `terraform init` (workspace, RG, lake, access-connector role were created
-      with Azure CLI instead; reconcile/import later or keep Terraform for the remaining resources).
+- [ ] Terraform state storage + `terraform init` — **not used**: workspace, RG, lake, access-connector
+      role, UC objects were created with Azure CLI / Databricks CLI; there is no `terraform/` folder in the repo.
 - [x] Workspace + project RG + ADLS Gen2 with HNS + access-connector role + budgets.
-- [ ] UC storage credential + external location on `abfss://lake@stecommercelake29p4zd.dfs.core.windows.net/`.
-- [ ] Catalog `ecommerce` + schemas `bronze/silver/gold/ops` + grants.
-- [ ] Upload CSVs with azcopy (AAD login; shared key is disabled).
+- [x] UC storage credential `ecommerce_lake` + external location `ecommerce_lake` on `abfss://lake@stecommercelake29p4zd.dfs.core.windows.net/`.
+- [x] Catalog `ecommerce` + schemas `bronze/silver/gold/ops` (owner: workspace admin).
+- [x] Upload CSVs (`az storage fs file upload` with AAD; shared key disabled) to `raw/olist/ingest_date=2026-12-23/`.
+
+**Note:** the 2026-12-23 folder is the current ingest date. The daily job reads
+`ingest_date = {{job.start_time.iso_date}}`, so re-upload to the run date if you run on a later day.
 
 **Done when:** `SHOW CATALOGS` lists `ecommerce`; external location READ/WRITE; files under
 `raw/olist/ingest_date=…`.
@@ -84,7 +91,8 @@ docker run --rm -v "${PWD}:/workspace" -w /workspace ecommerce-delta-dev:3.5 `
 ## 5. First cloud runs (≈2 hours, ≈ $1)
 
 - [x] Fill `<workspace-id>` / `<storage>` placeholders — `databricks.yml` points at the workspace and `stecommercelake29p4zd`.
-- [ ] `databricks auth login` + `databricks bundle deploy -t dev`.
+- [x] `databricks auth login` (profile `dev`, workspace OAuth) + `databricks bundle validate -t dev` → **Validation OK**.
+- [ ] `databricks bundle deploy -t dev` + first Bronze run.
 - [ ] Bronze run → counts; Silver + Gold → revenue reconciles.
 - [ ] Run twice → idempotent; time travel query works.
 
@@ -118,11 +126,13 @@ docker run --rm -v "${PWD}:/workspace" -w /workspace ecommerce-delta-dev:3.5 `
 ## Decisions before step 3
 
 1. **Region:** `southeastasia` — chosen and built.
-2. **Tier:** workspace is currently the **trial** SKU. Unity Catalog needs Premium features — confirm the
-   trial includes them and what happens after the 14 days.
-3. **Databricks offering:** Azure workspace — chosen and built.
+2. **Tier:** the Azure resource is the **trial** SKU, but the Databricks account API reports pricing tier
+   **PREMIUM**; Unity Catalog is enabled and assigned. Confirm what happens to the trial/Premium tier and
+   NAT-gateway billing after the 14 days.
+3. **Databricks offering:** Azure workspace — chosen and built. Account `b3edc07a-…`, metastore
+   `3e6e9fe1-0677-4e49-be97-cd601426e4f7` (region southeastasia).
 
 ## What is left, in one sentence
 
-Download the data, push the repo, wire Unity Catalog to the lake, deploy the bundle, run and schedule
-it, then prove idempotency, drift and cost before pausing it.
+Push the repo, deploy the bundle, run and schedule it, then prove idempotency, drift and cost before
+pausing it.
