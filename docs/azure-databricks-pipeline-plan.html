@@ -149,6 +149,41 @@
   .sw{width:9px; height:9px; border-radius:2px; display:inline-block}
   .arch figcaption{color:var(--muted); font-size:.82rem; margin-top:14px}
 
+  /* lineage canvas mock (light UI panel) */
+  .linui{background:#eef3fa; border:1px solid #cbd5e1; border-radius:12px; overflow:hidden; margin:0 0 10px; color:#1f2937; box-shadow:0 8px 24px rgba(0,0,0,.35); -webkit-print-color-adjust:exact; print-color-adjust:exact}
+  .linui .lb-top{display:flex; align-items:center; gap:10px; background:#fff; border-bottom:1px solid #dbe2ec; padding:7px 10px}
+  .linui .lb-logo{width:34px; height:28px; border:1px solid #e2e8f0; border-radius:5px; display:flex; align-items:center; justify-content:center; color:#2563eb; font-size:.85rem; background:#f8fafc}
+  .linui .lb-spacer{flex:1}
+  .linui .lb-branch{display:flex; align-items:center; gap:6px; background:#eef2f7; border:1px solid #c9d4e3; border-radius:5px; padding:4px 10px; font-size:.76rem; color:#1e3a8a; min-width:160px}
+  .linui .lb-branch b{margin-left:auto}
+  .linui .lb-ic{color:#475569; font-size:.9rem}
+  .linui .lb-save{background:#107c10; color:#fff; font-size:.76rem; font-weight:600; padding:5px 10px; border-radius:4px; display:inline-flex; gap:8px; align-items:center}
+  .linui .lb-save i{border-left:1px solid rgba(255,255,255,.5); padding-left:7px; font-style:normal}
+  .linui .lb-tools{display:flex; flex-wrap:wrap; align-items:center; gap:2px; background:#fff; border-bottom:1px solid #dbe2ec; padding:4px 8px}
+  .linui .lb-tools .grp{display:flex; gap:2px; padding:0 6px; border-right:1px solid #e2e8f0; align-items:center}
+  .linui .lb-tools .grp:last-child{border-right:0}
+  .linui .tb{display:flex; flex-direction:column; align-items:center; gap:2px; font-size:.58rem; color:#475569; padding:3px 5px; border-radius:4px; min-width:34px; line-height:1.15; text-align:center}
+  .linui .tb i{font-style:normal; font-size:.82rem; color:#334155}
+  .linui .tb.on{background:#e8f1fb; color:#1d4ed8}
+  .linui .tb-select{display:flex; align-items:center; gap:6px; font-size:.66rem; color:#334155; border:1px solid #cbd5e1; border-radius:4px; padding:4px 8px; background:#fff; white-space:nowrap}
+  .linui .lb-body{position:relative; background:radial-gradient(circle at 20% 10%, #f7fbff 0%, #e9f0f9 70%)}
+  .linui .lb-scroll{overflow-x:auto}
+  .linui .lb-svg{display:block; width:100%; height:auto; min-width:780px}
+  .linui .lb-legend{position:absolute; top:12px; right:44px; background:#fff; border:1px solid #d5dceb; border-radius:6px; padding:8px 12px; font-size:.68rem; color:#1f2937; box-shadow:0 2px 6px rgba(15,23,42,.08); display:grid; gap:5px}
+  .linui .lb-legend span{display:flex; align-items:center; gap:7px; white-space:nowrap}
+  .linui .lb-legend i{width:13px; height:13px; border-radius:2px; display:inline-block; border:1px solid rgba(0,0,0,.12)}
+  .linui .lb-rail{position:absolute; right:0; top:0; bottom:0; width:30px; background:#fff; border-left:1px solid #dbe2ec; display:flex; flex-direction:column; align-items:center; gap:12px; padding:10px 0; color:#475569; font-size:.8rem}
+  .linui .lb-zoom{position:absolute; left:10px; bottom:12px; display:flex; flex-direction:column; gap:4px}
+  .linui .lb-zoom span{width:20px; height:20px; border:1px solid #cbd5e1; border-radius:4px; background:#fff; display:flex; align-items:center; justify-content:center; font-size:.68rem; color:#475569}
+  .linui .lb-bottom{display:flex; flex-wrap:wrap; align-items:center; background:#fff; border-top:1px solid #dbe2ec; padding:0 10px}
+  .linui .lb-tab{display:flex; align-items:center; gap:5px; font-size:.68rem; color:#64748b; padding:8px 12px; border-right:1px solid #eef2f7}
+  .linui .lb-tab.on{color:#1e3a8a; font-weight:600; border-bottom:2px solid #1d4ed8}
+  @media (max-width:680px){
+    .linui .lb-tools{display:none}
+    .linui .lb-legend{position:static; margin:10px; display:flex; flex-wrap:wrap}
+    .linui .lb-rail{display:none}
+  }
+
   .tag{font-size:.76rem; padding:.2rem .55rem; border-radius:6px; background:#0d1c31; border:1px solid #1e3352; color:#9fb4d4}
   footer{border-top:1px solid var(--line); padding:26px 0 60px; color:var(--muted); font-size:.85rem}
   footer p{margin:0 0 6px}
@@ -193,13 +228,15 @@
       <span class="chip info"><b>Databricks</b> · Runtime 15.4 LTS</span>
       <span class="chip delta"><b>Delta Lake</b> · Silver &amp; Gold</span>
       <span class="chip uc"><b>Unity Catalog</b> · lineage &amp; grants</span>
+      <span class="chip delta"><b>Star schema</b> · Gold model</span>
+      <span class="chip uc"><b>Ontology</b> · classes &amp; relations</span>
       <span class="chip info"><b>Auto Loader</b> · file streaming</span>
       <span class="chip ok"><b>Databricks Workflows</b> · cron</span>
       <span class="chip ok"><b>GitHub Actions</b> · bundles</span>
       <span class="chip ok">≈ $10–14 / month</span>
       <span class="chip warn">analytics layer out of scope</span>
     </div>
-    <p class="muted small" style="margin-top:18px">Draft v1 (Azure) · 28 Nov 2026 · region <code>southeastasia</code> or
+    <p class="muted small" style="margin-top:18px">Draft v2 (Azure) · 28 Nov 2026 · region <code>southeastasia</code> or
       <code>eastus</code> · prices are list-price estimates to be re-verified.</p>
   </div>
 </header>
@@ -215,19 +252,21 @@
         <li><a href="#architecture">4 · Architecture</a></li>
         <li><a href="#medallion">5 · Medallion model</a></li>
         <li><a href="#delta">6 · Delta Lake tables</a></li>
-        <li><a href="#steps">7 · Pipeline steps</a></li>
-        <li><a href="#streaming">8 · Streaming without a bus</a></li>
-        <li><a href="#schedule">9 · Schedule &amp; Workflows</a></li>
-        <li><a href="#cost">10 · Cost model</a></li>
-        <li><a href="#reliability">11 · Reliability</a></li>
-        <li><a href="#drift">12 · Schema drift</a></li>
-        <li><a href="#security">13 · Security &amp; IaC</a></li>
-        <li><a href="#cicd">14 · CI/CD</a></li>
-        <li><a href="#roadmap">15 · Roadmap</a></li>
-        <li><a href="#teardown">16 · Cost cap &amp; teardown</a></li>
-        <li><a href="#decisions">17 · Decision log</a></li>
-        <li><a href="#appendix">18 · Appendix</a></li>
-        <li><a href="#sources">19 · Sources</a></li>
+        <li><a href="#star-schema">7 · Star schema &amp; business model</a></li>
+        <li><a href="#ontology">8 · Ontology model</a></li>
+        <li><a href="#steps">9 · Pipeline steps</a></li>
+        <li><a href="#streaming">10 · Streaming without a bus</a></li>
+        <li><a href="#schedule">11 · Schedule &amp; Workflows</a></li>
+        <li><a href="#cost">12 · Cost model</a></li>
+        <li><a href="#reliability">13 · Reliability</a></li>
+        <li><a href="#drift">14 · Schema drift</a></li>
+        <li><a href="#security">15 · Security &amp; IaC</a></li>
+        <li><a href="#cicd">16 · CI/CD</a></li>
+        <li><a href="#roadmap">17 · Roadmap</a></li>
+        <li><a href="#teardown">18 · Cost cap &amp; teardown</a></li>
+        <li><a href="#decisions">19 · Decision log</a></li>
+        <li><a href="#appendix">20 · Appendix</a></li>
+        <li><a href="#sources">21 · Sources</a></li>
       </ol>
       <button class="printbtn" type="button" onclick="window.print()">Print / save as PDF</button>
     </nav>
@@ -311,7 +350,7 @@
           <tr><td><b>Landing</b></td><td>azcopy / Azure CLI</td><td><code>raw/…/*.csv</code></td><td>Immutable landing prefix, one folder per ingest date</td><td>≈ $0</td></tr>
           <tr><td><b>Bronze</b></td><td>Databricks task + Auto Loader</td><td><b>Delta</b>, date-partitioned</td><td>Raw fidelity, all-string, append-only; no MERGE</td><td>≈ $3</td></tr>
           <tr><td><b>Silver</b></td><td>Databricks task + DQDL-style gates + drift</td><td><b>Delta</b></td><td>Typed, deduped, MERGE-upserted; rejects quarantined</td><td>≈ $3</td></tr>
-          <tr><td><b>Gold</b></td><td>Databricks task</td><td><b>Delta</b></td><td>Consumption-ready marts; time travel for audits</td><td>≈ $2</td></tr>
+          <tr><td><b>Gold</b></td><td>Databricks task</td><td><b>Delta</b></td><td>Consumption-ready star schema marts; time travel for audits</td><td>≈ $2</td></tr>
           <tr><td><b>Maintenance</b></td><td>Weekly Workflow</td><td>Delta metadata</td><td><code>OPTIMIZE</code> + <code>VACUUM</code>, keep history short</td><td>≈ $0.30</td></tr>
           <tr><td><b>Catalog</b></td><td>Unity Catalog</td><td>Tables + external locations</td><td>Explicit DDL; no crawler, no Hive metastore</td><td>$0</td></tr>
           <tr><td><b>Orchestration</b></td><td>Databricks Workflows</td><td>—</td><td>Task graph with retries + email notifications</td><td>$0 (compute only)</td></tr>
@@ -504,6 +543,249 @@
         triggers and observes. Gold is the final zone: BI, apps and ML are out of scope.</figcaption>
     </figure>
 
+    <h3 id="lineage">Data lineage — build frequency &amp; transaction type</h3>
+    <p class="small muted">The table-level lineage canvas below: every node is one physical table, an arrow is
+      a write dependency, the node fill is the <b>transaction type</b> — <b>append</b> (incremental, new rows
+      only), <b>update</b> (MERGE upsert on keys) or <b>snapshot</b> (partition or table overwrite) — and the
+      second line inside each node is the <b>build frequency</b>. Dashed nodes are planned in the repo.</p>
+
+    <figure class="linui" aria-label="Table-level lineage canvas showing every node as one table">
+      <div class="lb-top">
+        <span class="lb-logo">⇄</span>
+        <span class="lb-spacer"></span>
+        <span class="lb-branch">⑂ main <b>▾</b></span>
+        <span class="lb-ic">⌕</span>
+        <span class="lb-ic">⚙</span>
+        <span class="lb-save">Save <i>▾</i></span>
+      </div>
+
+      <div class="lb-tools">
+        <div class="grp">
+          <span class="tb"><i>✥</i>Tools</span>
+          <span class="tb"><i>⊞</i>Layout</span>
+          <span class="tb"><i>↶</i>Undo/redo</span>
+          <span class="tb"><i>⌫</i>Clean</span>
+          <span class="tb"><i>◉</i>Select</span>
+          <span class="tb"><i>⛶</i>Expand</span>
+          <span class="tb"><i>◐</i>Color</span>
+          <span class="tb"><i>⌕</i>Find</span>
+          <span class="tb"><i>⊝</i>Remove</span>
+          <span class="tb"><i>▥</i>Align</span>
+        </div>
+        <span class="lb-spacer"></span>
+        <div class="grp">
+          <span class="tb"><i>▦</i>Layout<br>by color</span>
+          <span class="tb"><i>◫</i>Group<br>by color</span>
+          <span class="tb on"><i>◉</i>Legend</span>
+        </div>
+        <span class="tb-select">Transaction type ▾</span>
+      </div>
+
+      <div class="lb-body">
+        <div class="lb-scroll">
+          <svg class="lb-svg" viewBox="0 0 860 514" role="img" aria-label="Table-level lineage: bronze.orders_raw to silver.orders to gold.fct_orders to gold.agg_sales_daily; silver.order_items and silver.payments also feed gold.fct_orders; customers, products and events chains end in planned gold tables. Node colour is the transaction type; second line is build frequency.">
+            <defs>
+              <marker id="linarw2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+              </marker>
+            </defs>
+            <g stroke="#64748b" stroke-width="1.3" fill="none" marker-end="url(#linarw2)">
+              <line x1="198" y1="164" x2="232" y2="164"/>
+              <line x1="387" y1="164" x2="420" y2="164"/>
+              <line x1="590" y1="164" x2="636" y2="164"/>
+              <line x1="198" y1="224" x2="232" y2="224"/>
+              <line x1="387" y1="224" x2="420" y2="180"/>
+              <line x1="198" y1="284" x2="232" y2="284"/>
+              <line x1="387" y1="284" x2="420" y2="186"/>
+              <line x1="198" y1="344" x2="232" y2="344"/>
+              <line x1="387" y1="344" x2="420" y2="344" stroke-dasharray="5 4"/>
+              <line x1="198" y1="404" x2="232" y2="404"/>
+              <line x1="387" y1="404" x2="420" y2="404" stroke-dasharray="5 4"/>
+              <line x1="198" y1="464" x2="232" y2="464"/>
+              <line x1="387" y1="464" x2="420" y2="464" stroke-dasharray="5 4"/>
+            </g>
+            <g font-family="ui-sans-serif, system-ui, Segoe UI, Roboto, Arial, sans-serif">
+              <rect x="36" y="140" width="162" height="48" rx="4" fill="#f8b981" stroke="#d98b45"/>
+              <text x="46" y="160" fill="#111827" font-size="10.5" font-weight="600">bronze.orders_raw</text>
+              <text x="46" y="175" fill="#374151" font-size="8.5">daily 02:00</text>
+
+              <rect x="232" y="140" width="155" height="48" rx="4" fill="#ffe08a" stroke="#d9b44a"/>
+              <text x="242" y="160" fill="#111827" font-size="10.5" font-weight="600">silver.orders</text>
+              <text x="242" y="175" fill="#374151" font-size="8.5">daily 02:00</text>
+
+              <rect x="420" y="140" width="170" height="48" rx="4" fill="#ffe08a" stroke="#d9b44a"/>
+              <text x="430" y="160" fill="#111827" font-size="10.5" font-weight="600">gold.fct_orders</text>
+              <text x="430" y="175" fill="#374151" font-size="8.5">daily 02:00</text>
+
+              <rect x="636" y="140" width="168" height="48" rx="4" fill="#ffe08a" stroke="#d9b44a"/>
+              <text x="646" y="160" fill="#111827" font-size="10.5" font-weight="600">gold.agg_sales_daily</text>
+              <text x="646" y="175" fill="#374151" font-size="8.5">daily 02:00</text>
+
+              <rect x="36" y="200" width="162" height="48" rx="4" fill="#f8b981" stroke="#d98b45"/>
+              <text x="46" y="220" fill="#111827" font-size="10.5" font-weight="600">bronze.order_items_raw</text>
+              <text x="46" y="235" fill="#374151" font-size="8.5">daily 02:00</text>
+
+              <rect x="232" y="200" width="155" height="48" rx="4" fill="#ffe08a" stroke="#d9b44a"/>
+              <text x="242" y="220" fill="#111827" font-size="10.5" font-weight="600">silver.order_items</text>
+              <text x="242" y="235" fill="#374151" font-size="8.5">daily 02:00</text>
+
+              <rect x="36" y="260" width="162" height="48" rx="4" fill="#f8b981" stroke="#d98b45"/>
+              <text x="46" y="280" fill="#111827" font-size="10.5" font-weight="600">bronze.payments_raw</text>
+              <text x="46" y="295" fill="#374151" font-size="8.5">daily 02:00</text>
+
+              <rect x="232" y="260" width="155" height="48" rx="4" fill="#ffe08a" stroke="#d9b44a"/>
+              <text x="242" y="280" fill="#111827" font-size="10.5" font-weight="600">silver.payments</text>
+              <text x="242" y="295" fill="#374151" font-size="8.5">daily 02:00</text>
+
+              <rect x="36" y="320" width="162" height="48" rx="4" fill="#f8b981" stroke="#d98b45"/>
+              <text x="46" y="340" fill="#111827" font-size="10.5" font-weight="600">bronze.customers_raw</text>
+              <text x="46" y="355" fill="#374151" font-size="8.5">daily 02:00</text>
+
+              <rect x="232" y="320" width="155" height="48" rx="4" fill="#ffe08a" stroke="#d9b44a"/>
+              <text x="242" y="340" fill="#111827" font-size="10.5" font-weight="600">silver.customers</text>
+              <text x="242" y="355" fill="#374151" font-size="8.5">daily 02:00</text>
+
+              <rect x="420" y="320" width="170" height="48" rx="4" fill="#ffe08a" stroke="#d9b44a" stroke-dasharray="5 4"/>
+              <text x="430" y="340" fill="#111827" font-size="10.5" font-weight="600">gold.dim_customers</text>
+              <text x="430" y="355" fill="#374151" font-size="8.5">daily 02:00 · planned</text>
+
+              <rect x="36" y="380" width="162" height="48" rx="4" fill="#f8b981" stroke="#d98b45"/>
+              <text x="46" y="400" fill="#111827" font-size="10.5" font-weight="600">bronze.products_raw</text>
+              <text x="46" y="415" fill="#374151" font-size="8.5">daily 02:00</text>
+
+              <rect x="232" y="380" width="155" height="48" rx="4" fill="#ffe08a" stroke="#d9b44a"/>
+              <text x="242" y="400" fill="#111827" font-size="10.5" font-weight="600">silver.products</text>
+              <text x="242" y="415" fill="#374151" font-size="8.5">daily 02:00</text>
+
+              <rect x="420" y="380" width="170" height="48" rx="4" fill="#ffe08a" stroke="#d9b44a" stroke-dasharray="5 4"/>
+              <text x="430" y="400" fill="#111827" font-size="10.5" font-weight="600">gold.dim_products</text>
+              <text x="430" y="415" fill="#374151" font-size="8.5">daily 02:00 · planned</text>
+
+              <rect x="36" y="440" width="162" height="48" rx="4" fill="#8fd48f" stroke="#5fae5f"/>
+              <text x="46" y="460" fill="#111827" font-size="10.5" font-weight="600">bronze.events_raw</text>
+              <text x="46" y="475" fill="#374151" font-size="8.5">on demand</text>
+
+              <rect x="232" y="440" width="155" height="48" rx="4" fill="#ffe08a" stroke="#d9b44a"/>
+              <text x="242" y="460" fill="#111827" font-size="10.5" font-weight="600">silver.events</text>
+              <text x="242" y="475" fill="#374151" font-size="8.5">daily 02:00</text>
+
+              <rect x="420" y="440" width="170" height="48" rx="4" fill="#ffe08a" stroke="#d9b44a" stroke-dasharray="5 4"/>
+              <text x="430" y="460" fill="#111827" font-size="10.5" font-weight="600">gold.fct_events</text>
+              <text x="430" y="475" fill="#374151" font-size="8.5">daily · planned</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="lb-legend">
+          <span><i style="background:#8fd48f"></i>Incremental append (1)</span>
+          <span><i style="background:#f8b981"></i>Snapshot (5)</span>
+          <span><i style="background:#ffe08a"></i>Update MERGE (8)</span>
+          <span style="color:#64748b">dashed = planned</span>
+        </div>
+
+        <div class="lb-rail" aria-hidden="true">
+          <span>⌕</span><span>▤</span><span>⚒</span><span>▦</span><span>⊞</span><span>»</span>
+        </div>
+
+        <div class="lb-zoom" aria-hidden="true">
+          <span>⊕</span><span>⊖</span><span>⤢</span>
+        </div>
+      </div>
+
+      <div class="lb-bottom">
+        <span class="lb-tab">▷ Preview</span>
+        <span class="lb-tab">↺ History</span>
+        <span class="lb-tab">&lt;/&gt; Code</span>
+        <span class="lb-tab">♥ Data health</span>
+        <span class="lb-tab on">▤ Build timeline</span>
+      </div>
+    </figure>
+    <p class="small muted">The canvas shows a representative slice of the graph; every stream follows the
+      same pattern and the complete edge list is in the table below.</p>
+
+    <div class="table-wrap">
+      <table>
+        <caption>Lineage edges: producer, build frequency, and how the target Delta table is written</caption>
+        <thead><tr><th style="width:23%">Hop (from → to)</th><th style="width:16%">Job · task</th><th style="width:14%">Build frequency</th><th style="width:19%">Transaction type</th><th>Key / watermark</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>raw/olist/*.csv</code> → <code>bronze.*_raw</code></td>
+            <td><code>ecommerce_daily</code> · bronze (CSV branch)</td>
+            <td>Upload daily; job daily 02:00 UTC</td>
+            <td><b>Snapshot</b> — partition overwrite of <code>ingest_date</code> (idempotent re-run of the day)</td>
+            <td>Contract-checked header; <code>_ingest_ts</code>, <code>_record_hash</code></td>
+          </tr>
+          <tr>
+            <td><code>raw/events/*.jsonl</code> → <code>bronze.events_raw</code></td>
+            <td><code>ecommerce_daily</code> · bronze (Auto Loader); <code>ecommerce_stream_demo</code></td>
+            <td>Daily (<code>availableNow</code>) or on demand</td>
+            <td><b>Incremental append</b> — only files new since the checkpoint; no row updates</td>
+            <td>Checkpoint <code>checkpoints/bronze_events</code> + schema location</td>
+          </tr>
+          <tr>
+            <td><code>bronze.*_raw</code> → <code>silver.*</code> (5 CSV tables)</td>
+            <td><code>ecommerce_daily</code> · silver</td>
+            <td>Daily 02:00 UTC</td>
+            <td><b>Update</b> — MERGE upsert; matched rows replaced only when <code>s._ingest_ts &gt; t._ingest_ts</code></td>
+            <td>Natural keys: <code>order_id</code>, <code>order_id+order_item_id</code>, <code>customer_id</code>, <code>product_id</code>, <code>order_id+payment_sequential</code></td>
+          </tr>
+          <tr>
+            <td><code>bronze.events_raw</code> → <code>silver.events</code></td>
+            <td><code>ecommerce_daily</code> · silver</td>
+            <td>Daily 02:00 UTC or stream demo</td>
+            <td><b>Update</b> — MERGE upsert, dedupe to one row per event</td>
+            <td><code>event_id</code></td>
+          </tr>
+          <tr>
+            <td><code>silver.orders</code> ⋈ <code>silver.order_items</code> ⋈ <code>silver.payments</code> → <code>gold.fct_orders</code></td>
+            <td><code>ecommerce_daily</code> · gold</td>
+            <td>Daily 02:00 UTC</td>
+            <td><b>Update</b> — MERGE on <code>order_id</code> (full Silver scan today; lookback scope planned)</td>
+            <td><code>order_id</code>; <code>_ingest_ts</code> guard</td>
+          </tr>
+          <tr>
+            <td><code>gold.fct_orders</code> → <code>gold.agg_sales_daily</code></td>
+            <td><code>ecommerce_daily</code> · gold</td>
+            <td>Daily 02:00 UTC</td>
+            <td><b>Update</b> — aggregate by date, then MERGE on <code>order_date</code></td>
+            <td><code>order_date</code></td>
+          </tr>
+          <tr>
+            <td><code>silver.*</code> → <code>gold.dim_*</code>, <code>agg_*</code></td>
+            <td><code>ecommerce_daily</code> · gold (planned)</td>
+            <td>Daily 02:00 UTC; <code>dim_date</code> once</td>
+            <td><b>Snapshot</b> overwrite for <code>dim_date</code> and junk dimensions; <b>update</b> MERGE for SCD2 customers and SCD1 products/sellers</td>
+            <td>Surrogate <code>*_key</code>; <code>valid_from</code> / <code>valid_to</code> for SCD2</td>
+          </tr>
+          <tr>
+            <td><code>silver.*</code> rejects → <code>quarantine/</code></td>
+            <td><code>ecommerce_daily</code> · silver (planned)</td>
+            <td>Daily 02:00 UTC</td>
+            <td><b>Incremental append</b> — rejected rows with reason</td>
+            <td><code>_reject_reason</code> + source key</td>
+          </tr>
+          <tr>
+            <td><code>information_schema.columns</code> + contracts → <code>ops.schema_drift_events</code></td>
+            <td><code>ecommerce_maintenance</code> · <code>drift_audit</code></td>
+            <td>Weekly Sun 03:00 UTC</td>
+            <td><b>Incremental append</b> — one row per drift event (none when clean)</td>
+            <td>Contract version; table and column names</td>
+          </tr>
+          <tr>
+            <td><code>silver.*</code>, <code>gold.*</code> → same tables</td>
+            <td><code>ecommerce_maintenance</code> · <code>optimize_vacuum</code></td>
+            <td>Weekly Sun 03:00 UTC</td>
+            <td><b>Maintenance</b> — OPTIMIZE compaction + VACUUM RETAIN 168h; no logical data change</td>
+            <td>7-day retention = the time-travel window</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">Frequency is the schedule of the producing job, not the arrival of source files.
+      Transaction type is the Delta write mode the target sees: <b>append</b> (incremental, new rows only),
+      <b>update</b> (MERGE on keys), <b>snapshot</b> (partition or table overwrite) — plus the weekly
+      <b>maintenance</b> pass that rewrites files without changing data.</p>
+
     <h3>Service inventory</h3>
     <div class="table-wrap">
       <table>
@@ -653,8 +935,437 @@ SELECT * FROM ecommerce.gold.fct_orders TIMESTAMP AS OF '2026-11-27 02:00:00';</
   </section>
 
   <!-- 7 -->
+  <section id="star-schema">
+    <h2><span class="secnum">07</span> Star schema &amp; business model</h2>
+    <p class="sec-sub">What the business asks, and the dimensional model that answers it. Grain first, then
+      facts, dimensions and the KPIs each one can serve. The model lives entirely in Gold; Bronze and Silver
+      contracts do not change.</p>
+
+    <h3>Business model</h3>
+    <p>An Olist-style marketplace: a <strong>customer</strong> places an <strong>order</strong> made of
+      <strong>order items</strong> sold by <strong>sellers</strong>; the customer pays through one or more
+      <strong>payments</strong>; the order is <strong>delivered</strong>; and web/app <strong>events</strong>
+      record how the session led there. Gold is organised around those business processes, not around the
+      source files.</p>
+
+    <div class="grid g4">
+      <div class="kpi"><div class="v">GMV</div><div class="k">sum of order item value</div></div>
+      <div class="kpi"><div class="v">AOV</div><div class="k">GMV / orders</div></div>
+      <div class="kpi"><div class="v">On-time %</div><div class="k">delivered by the estimate date</div></div>
+      <div class="kpi"><div class="v">Repeat rate</div><div class="k">customers with 2+ orders</div></div>
+    </div>
+
+    <h3>Bus matrix</h3>
+    <p class="small muted">Business process × conformed dimension — the classic check that every process
+      reuses the same dimensions. <code>X</code> = the dimension applies.</p>
+    <div class="table-wrap">
+      <table>
+        <caption>Facts (rows) against conformed dimensions (columns)</caption>
+        <thead><tr><th style="width:17%">Fact · grain</th><th>Date</th><th>Customer</th><th>Product</th><th>Seller</th><th>Geography</th><th>Status / type</th><th>Session</th></tr></thead>
+        <tbody>
+          <tr><td><code>fct_orders</code><br><span class="small muted">1 row per order</span></td><td>X</td><td>X</td><td>—</td><td>—</td><td>X</td><td>X</td><td>—</td></tr>
+          <tr><td><code>fct_order_items</code><br><span class="small muted">1 row per order item</span></td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>—</td></tr>
+          <tr><td><code>fct_payments</code><br><span class="small muted">1 row per payment</span></td><td>X</td><td>X</td><td>—</td><td>—</td><td>—</td><td>X</td><td>—</td></tr>
+          <tr><td><code>fct_events</code><br><span class="small muted">1 row per event</span></td><td>X</td><td>X</td><td>X</td><td>—</td><td>—</td><td>X</td><td>X</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>The star</h3>
+    <p class="small muted">One fact at its natural grain, surrounded by conformed dimensions. The other
+      facts reuse the same dimensions — that is what makes this a <em>constellation</em>, not four separate models.</p>
+    <div class="card" style="padding:10px; overflow-x:auto">
+      <svg viewBox="0 0 900 420" width="100%" role="img" aria-label="Star schema: fct_order_items at the centre, connected to dim_customers, dim_date, dim_products, dim_sellers, dim_payment_type, dim_geography and dim_order_status" style="min-width:720px;height:auto;display:block">
+        <defs>
+          <marker id="stararw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#3b4f76"/>
+          </marker>
+        </defs>
+        <g stroke="#3b4f76" stroke-width="1.6" marker-end="url(#stararw)">
+          <line x1="125" y1="102" x2="330" y2="182"/>
+          <line x1="450" y1="94" x2="450" y2="160"/>
+          <line x1="775" y1="102" x2="570" y2="182"/>
+          <line x1="220" y1="216" x2="330" y2="216"/>
+          <line x1="680" y1="216" x2="570" y2="216"/>
+          <line x1="220" y1="330" x2="330" y2="252"/>
+          <line x1="680" y1="330" x2="570" y2="252"/>
+        </g>
+        <g font-family="ui-sans-serif, system-ui, Segoe UI, Roboto, Arial, sans-serif">
+          <rect x="30" y="30" width="190" height="72" rx="10" fill="#0b1c2e" stroke="#1e4b6b"/>
+          <text x="42" y="52" fill="#7dd3fc" font-size="13" font-weight="700">dim_customers</text>
+          <text x="42" y="70" fill="#9fb4d4" font-size="10">customer_key · SCD Type 2</text>
+          <text x="42" y="86" fill="#8b9bb8" font-size="10">unique id, city, state, zip</text>
+
+          <rect x="355" y="22" width="190" height="72" rx="10" fill="#0b1c2e" stroke="#1e4b6b"/>
+          <text x="367" y="44" fill="#7dd3fc" font-size="13" font-weight="700">dim_date</text>
+          <text x="367" y="62" fill="#9fb4d4" font-size="10">date_key · YYYYMMDD</text>
+          <text x="367" y="78" fill="#8b9bb8" font-size="10">year, quarter, month, week</text>
+
+          <rect x="680" y="30" width="190" height="72" rx="10" fill="#0b1c2e" stroke="#1e4b6b"/>
+          <text x="692" y="52" fill="#7dd3fc" font-size="13" font-weight="700">dim_products</text>
+          <text x="692" y="70" fill="#9fb4d4" font-size="10">product_key · SCD Type 1</text>
+          <text x="692" y="86" fill="#8b9bb8" font-size="10">category, weight, dimensions</text>
+
+          <rect x="30" y="180" width="190" height="72" rx="10" fill="#0b1c2e" stroke="#1e4b6b"/>
+          <text x="42" y="202" fill="#7dd3fc" font-size="13" font-weight="700">dim_sellers</text>
+          <text x="42" y="220" fill="#9fb4d4" font-size="10">seller_key</text>
+          <text x="42" y="236" fill="#8b9bb8" font-size="10">derived from order_items today</text>
+
+          <rect x="680" y="180" width="190" height="72" rx="10" fill="#0b1c2e" stroke="#1e4b6b"/>
+          <text x="692" y="202" fill="#7dd3fc" font-size="13" font-weight="700">dim_payment_type</text>
+          <text x="692" y="220" fill="#9fb4d4" font-size="10">payment_type_key</text>
+          <text x="692" y="236" fill="#8b9bb8" font-size="10">credit_card, boleto, voucher</text>
+
+          <rect x="30" y="330" width="190" height="72" rx="10" fill="#0b1c2e" stroke="#1e4b6b"/>
+          <text x="42" y="352" fill="#7dd3fc" font-size="13" font-weight="700">dim_geography</text>
+          <text x="42" y="370" fill="#9fb4d4" font-size="10">geo_key</text>
+          <text x="42" y="386" fill="#8b9bb8" font-size="10">zip prefix → city, state, region</text>
+
+          <rect x="680" y="330" width="190" height="72" rx="10" fill="#0b1c2e" stroke="#1e4b6b"/>
+          <text x="692" y="352" fill="#7dd3fc" font-size="13" font-weight="700">dim_order_status</text>
+          <text x="692" y="370" fill="#9fb4d4" font-size="10">status_key · junk dimension</text>
+          <text x="692" y="386" fill="#8b9bb8" font-size="10">order_status × payment_type</text>
+
+          <rect x="330" y="160" width="240" height="112" rx="12" fill="#2a0a1a" stroke="#f472b6" stroke-width="1.6"/>
+          <text x="450" y="186" fill="#f9a8d4" font-size="14" font-weight="700" text-anchor="middle">fct_order_items</text>
+          <text x="450" y="206" fill="#9fb4d4" font-size="10" text-anchor="middle">grain: 1 row per order_id + order_item_id</text>
+          <text x="450" y="224" fill="#9fb4d4" font-size="10" text-anchor="middle">measures: price · freight_value · item_total</text>
+          <text x="450" y="242" fill="#9fb4d4" font-size="10" text-anchor="middle">FKs: date_key, customer_key, product_key, seller_key</text>
+          <text x="450" y="260" fill="#8b9bb8" font-size="10" text-anchor="middle">order_id is a degenerate dimension</text>
+        </g>
+      </svg>
+    </div>
+    <p class="small muted">Blue = dimension, rose = fact. <code>fct_orders</code>, <code>fct_payments</code> and
+      <code>fct_events</code> attach to the same eight conformed dimensions.</p>
+
+    <h3>Fact tables</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>Facts: declared grain, keys, measures</caption>
+        <thead><tr><th style="width:14%">Table</th><th style="width:20%">Grain (one row per …)</th><th style="width:24%">Keys → dimensions</th><th style="width:26%">Measures</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>fct_orders</code></td>
+            <td>order_id</td>
+            <td>customer_key, order_date_key, geo_key, status_key</td>
+            <td>items, item_revenue, freight, payment_total, delivery_days, is_late</td>
+            <td><span class="ok">implemented</span> in <code>gold_build.py</code></td>
+          </tr>
+          <tr>
+            <td><code>fct_order_items</code></td>
+            <td>order_id + order_item_id</td>
+            <td>date_key, customer_key, product_key, seller_key, status_key</td>
+            <td>price, freight_value, item_total (= price + freight_value)</td>
+            <td><span class="warn">planned</span></td>
+          </tr>
+          <tr>
+            <td><code>fct_payments</code></td>
+            <td>order_id + payment_sequential</td>
+            <td>order_id, payment_date_key, payment_type_key, customer_key</td>
+            <td>payment_value, installments</td>
+            <td><span class="warn">planned</span></td>
+          </tr>
+          <tr>
+            <td><code>fct_events</code></td>
+            <td>event_id</td>
+            <td>event_date_key, session_id, product_key, order_id, status_key</td>
+            <td>event_count (1), amount (only order events), session conversion flag</td>
+            <td><span class="warn">planned</span> (streaming)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Dimension tables</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>Conformed dimensions shared by every fact</caption>
+        <thead><tr><th style="width:16%">Dimension</th><th style="width:18%">Natural key</th><th style="width:30%">Attributes</th><th style="width:12%">SCD</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td><code>dim_customers</code></td><td>customer_unique_id</td><td>customer_id, city, state, zip prefix</td><td>Type 2</td><td><code>silver.customers</code></td></tr>
+          <tr><td><code>dim_products</code></td><td>product_id</td><td>category, weight, length, height, width</td><td>Type 1</td><td><code>silver.products</code></td></tr>
+          <tr><td><code>dim_sellers</code></td><td>seller_id</td><td>seller_id (city/state when the sellers CSV is added)</td><td>Type 1</td><td>derived from <code>silver.order_items</code></td></tr>
+          <tr><td><code>dim_date</code></td><td>date</td><td>date_key, year, quarter, month, week, weekday, is_weekend</td><td>Static</td><td>generated once</td></tr>
+          <tr><td><code>dim_geography</code></td><td>zip_code_prefix</td><td>city, state, region</td><td>Type 1</td><td><code>silver.customers</code></td></tr>
+          <tr><td><code>dim_order_status</code></td><td>order_status + payment_type</td><td>status, payment_type (junk dimension)</td><td>Rebuilt</td><td>silver orders + payments</td></tr>
+          <tr><td><code>dim_payment_type</code></td><td>payment_type</td><td>payment_type, description</td><td>Static</td><td>controlled vocabulary</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Modelling conventions</h3>
+    <ul class="small">
+      <li><b>Grain first.</b> Every fact table declares its grain in the table comment, the contract and the
+        DDL — no mixed-grain facts.</li>
+      <li><b>Surrogate keys.</b> Each dimension has a <code>*_key</code> (bigint, <code>-1</code> = unknown
+        member) plus the natural key for traceability. Facts carry surrogate keys and keep
+        <code>order_id</code> as a degenerate dimension.</li>
+      <li><b>Date key.</b> <code>date_key</code> is an <code>INT</code> in <code>YYYYMMDD</code> form;
+        ingest timestamps stay as <code>_ingest_ts</code> and never enter the date dimension.</li>
+      <li><b>Types.</b> Money is <code>decimal(14,2)</code> in BRL (Olist's currency); counts are
+        <code>int</code>; rates are <code>double</code>.</li>
+      <li><b>SCD policy.</b> Type 2 only for <code>dim_customers</code> (city/state changes over time);
+        products and sellers are Type 1; static vocabularies are rebuilt on each run.</li>
+      <li><b>Additivity.</b> <code>price</code>, <code>freight_value</code>, <code>item_revenue</code> and
+        <code>payment_total</code> are additive; <code>is_late</code> and <code>delivery_days</code> are
+        not — aggregate with averages or ratios, never with <code>SUM</code>.</li>
+      <li><b>No dropped rows.</b> A late-arriving dimension resolves to the <code>-1</code> unknown member,
+        then is re-keyed on the next run; reconciliation asserts
+        <code>sum(item_total) = sum(price) + sum(freight_value)</code>.</li>
+    </ul>
+
+    <div class="note">
+      <b>Where the repo stands.</b> <code>gold_build.py</code> already writes <code>fct_orders</code> and
+      <code>agg_sales_daily</code> from the Silver tables. The star layer is the next increment: dimensions
+      and the order-item/payment/event facts are all built from existing Silver tables, so no Bronze or
+      Silver contract changes — only new Gold tasks in the same daily job and the same single-node cluster.
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section id="ontology">
+    <h2><span class="secnum">08</span> Ontology model</h2>
+    <p class="sec-sub">A formal, vendor-neutral vocabulary for the same business: classes, relations,
+      cardinalities and constraints. It gives the Gold model a meaning that survives tool changes and
+      doubles as contract metadata for Unity Catalog.</p>
+
+    <div class="note">
+      <b>Scope.</b> The ontology is documentation, validation and an optional export — not an RDF database
+      on Azure. It lives as a versioned Turtle file in the repo and costs nothing to keep.
+    </div>
+
+    <h3>Why an ontology in a data engineering project</h3>
+    <div class="grid g3">
+      <div class="card"><h4 style="margin-top:0">Shared vocabulary</h4><p class="small">Contracts, Silver, Gold and the docs use the same class and relation names. A new source is integrated against the ontology, not against one developer's column names.</p></div>
+      <div class="card"><h4 style="margin-top:0">Testable semantics</h4><p class="small">Cardinalities and required relations become DQ tests: every <code>order_item</code> references exactly one product; every order has exactly one customer.</p></div>
+      <div class="card"><h4 style="margin-top:0">Graph-ready, no extra cost</h4><p class="small">An optional Gold → RDF/JSON-LD export (rdflib or Spark RDF libs) makes the model portable. No graph database is provisioned.</p></div>
+    </div>
+
+    <h3>Class graph</h3>
+    <div class="card" style="padding:10px; overflow-x:auto">
+      <svg viewBox="0 0 900 420" width="100%" role="img" aria-label="Ontology class graph: Customer places Order, Order contains OrderItem, OrderItem references Product and is sold by Seller, Order is paid by Payment and fulfilled by Delivery, Session has Event, Event references Order" style="min-width:720px;height:auto;display:block">
+        <defs>
+          <marker id="ontoarw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#3b4f76"/>
+          </marker>
+        </defs>
+        <g stroke="#3b4f76" stroke-width="1.5" fill="none" marker-end="url(#ontoarw)">
+          <line x1="180" y1="66" x2="235" y2="66"/>
+          <line x1="405" y1="66" x2="460" y2="66"/>
+          <line x1="630" y1="66" x2="685" y2="66"/>
+          <line x1="320" y1="185" x2="320" y2="102"/>
+          <line x1="545" y1="185" x2="545" y2="102"/>
+          <line x1="685" y1="221" x2="405" y2="96"/>
+          <line x1="180" y1="356" x2="235" y2="356"/>
+          <path d="M235,340 C190,270 190,150 235,102" stroke-dasharray="5 4"/>
+        </g>
+        <g font-family="ui-sans-serif, system-ui, Segoe UI, Roboto, Arial, sans-serif" font-size="9" fill="#8b9bb8">
+          <text x="188" y="58">places</text>
+          <text x="416" y="58">contains</text>
+          <text x="634" y="58">references</text>
+          <text x="328" y="150">paidBy</text>
+          <text x="550" y="150">soldBy</text>
+          <text x="585" y="172">fulfilledBy</text>
+          <text x="187" y="348">hasEvent</text>
+          <text x="136" y="228">refersTo</text>
+        </g>
+        <g font-family="ui-sans-serif, system-ui, Segoe UI, Roboto, Arial, sans-serif">
+          <rect x="20" y="30" width="160" height="72" rx="10" fill="#150f2b" stroke="#4c1d95"/>
+          <text x="32" y="52" fill="#c4b5fd" font-size="13" font-weight="700">Customer</text>
+          <text x="32" y="70" fill="#9fb4d4" font-size="10">customer_unique_id</text>
+          <text x="32" y="86" fill="#8b9bb8" font-size="10">city · state · zip</text>
+
+          <rect x="235" y="30" width="170" height="72" rx="10" fill="#150f2b" stroke="#4c1d95"/>
+          <text x="247" y="52" fill="#c4b5fd" font-size="13" font-weight="700">Order</text>
+          <text x="247" y="70" fill="#9fb4d4" font-size="10">order_id</text>
+          <text x="247" y="86" fill="#8b9bb8" font-size="10">status · timestamps</text>
+
+          <rect x="460" y="30" width="170" height="72" rx="10" fill="#150f2b" stroke="#4c1d95"/>
+          <text x="472" y="52" fill="#c4b5fd" font-size="13" font-weight="700">OrderItem</text>
+          <text x="472" y="70" fill="#9fb4d4" font-size="10">order_id + item_id</text>
+          <text x="472" y="86" fill="#8b9bb8" font-size="10">price · freight_value</text>
+
+          <rect x="685" y="30" width="195" height="72" rx="10" fill="#150f2b" stroke="#4c1d95"/>
+          <text x="697" y="52" fill="#c4b5fd" font-size="13" font-weight="700">Product</text>
+          <text x="697" y="70" fill="#9fb4d4" font-size="10">product_id</text>
+          <text x="697" y="86" fill="#8b9bb8" font-size="10">category · weight · dimensions</text>
+
+          <rect x="235" y="185" width="170" height="72" rx="10" fill="#150f2b" stroke="#4c1d95"/>
+          <text x="247" y="207" fill="#c4b5fd" font-size="13" font-weight="700">Payment</text>
+          <text x="247" y="225" fill="#9fb4d4" font-size="10">order_id + sequential</text>
+          <text x="247" y="241" fill="#8b9bb8" font-size="10">type · installments · value</text>
+
+          <rect x="460" y="185" width="170" height="72" rx="10" fill="#150f2b" stroke="#4c1d95"/>
+          <text x="472" y="207" fill="#c4b5fd" font-size="13" font-weight="700">Seller</text>
+          <text x="472" y="225" fill="#9fb4d4" font-size="10">seller_id</text>
+          <text x="472" y="241" fill="#8b9bb8" font-size="10">derived from order_items</text>
+
+          <rect x="685" y="185" width="195" height="72" rx="10" fill="#150f2b" stroke="#4c1d95"/>
+          <text x="697" y="207" fill="#c4b5fd" font-size="13" font-weight="700">Delivery</text>
+          <text x="697" y="225" fill="#9fb4d4" font-size="10">order_id</text>
+          <text x="697" y="241" fill="#8b9bb8" font-size="10">carrier · customer · estimate</text>
+
+          <rect x="20" y="320" width="160" height="72" rx="10" fill="#07222c" stroke="#155e75"/>
+          <text x="32" y="342" fill="#67e8f9" font-size="13" font-weight="700">Session</text>
+          <text x="32" y="360" fill="#9fb4d4" font-size="10">session_id</text>
+          <text x="32" y="376" fill="#8b9bb8" font-size="10">web / app visit</text>
+
+          <rect x="235" y="320" width="170" height="72" rx="10" fill="#07222c" stroke="#155e75"/>
+          <text x="247" y="342" fill="#67e8f9" font-size="13" font-weight="700">Event</text>
+          <text x="247" y="360" fill="#9fb4d4" font-size="10">event_id</text>
+          <text x="247" y="376" fill="#8b9bb8" font-size="10">type · amount · ts</text>
+        </g>
+      </svg>
+    </div>
+    <p class="small muted">Purple = commerce classes; teal = streaming extension. Solid arrows are object
+      properties; the dashed arrow is the optional <code>refersTo</code> link from events to orders.</p>
+
+    <h3>Classes</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>Classes, business meaning, identity, physical home</caption>
+        <thead><tr><th style="width:13%">Class</th><th style="width:38%">Business definition</th><th style="width:22%">Identity</th><th>Physical home</th></tr></thead>
+        <tbody>
+          <tr><td><b>Customer</b></td><td>A person or account that buys from the marketplace; one unique id spans several orders</td><td><code>customer_unique_id</code> (<code>customer_id</code> is per order)</td><td><code>silver.customers</code> → <code>dim_customers</code></td></tr>
+          <tr><td><b>Order</b></td><td>A purchase transaction with a lifecycle from creation to delivery or cancellation</td><td><code>order_id</code></td><td><code>silver.orders</code> → <code>fct_orders</code></td></tr>
+          <tr><td><b>OrderItem</b></td><td>A line of an order: one product from one seller at a price</td><td><code>order_id + order_item_id</code></td><td><code>silver.order_items</code> → <code>fct_order_items</code></td></tr>
+          <tr><td><b>Product</b></td><td>A catalogue item offered by sellers</td><td><code>product_id</code></td><td><code>silver.products</code> → <code>dim_products</code></td></tr>
+          <tr><td><b>Seller</b></td><td>A marketplace partner that fulfils items</td><td><code>seller_id</code></td><td>derived from <code>silver.order_items</code> → <code>dim_sellers</code></td></tr>
+          <tr><td><b>Payment</b></td><td>One payment instrument applied to an order</td><td><code>order_id + payment_sequential</code></td><td><code>silver.payments</code> → <code>fct_payments</code></td></tr>
+          <tr><td><b>Delivery</b></td><td>The fulfilment event for an order: carrier pickup to customer receipt</td><td><code>order_id</code></td><td>date columns in <code>silver.orders</code> → <code>fct_orders</code></td></tr>
+          <tr><td><b>Session</b></td><td>A web/app visit in the event stream</td><td><code>session_id</code></td><td><code>silver.events</code> (streaming)</td></tr>
+          <tr><td><b>Event</b></td><td>A clickstream action in a session (<code>page_view</code>, <code>add_to_cart</code>, <code>checkout_started</code>, <code>order_created</code>, <code>order_paid</code>)</td><td><code>event_id</code></td><td><code>silver.events</code> → <code>fct_events</code></td></tr>
+          <tr><td><b>OrderStatus · PaymentType</b></td><td>Controlled vocabularies (individuals), not free text</td><td>value</td><td><code>dim_order_status</code>, <code>dim_payment_type</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Object properties (relations)</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>Relations and how each one lands in the physical model</caption>
+        <thead><tr><th style="width:17%">Property</th><th style="width:19%">Domain → Range</th><th style="width:23%">Cardinality</th><th style="width:14%">Inverse</th><th>Physical mapping</th></tr></thead>
+        <tbody>
+          <tr><td><code>placedBy</code></td><td>Order → Customer</td><td>exactly 1 customer per order</td><td><code>places</code></td><td><code>order_items/orders.customer_id</code> → <code>dim_customers</code></td></tr>
+          <tr><td><code>placedOn</code></td><td>Order → Date</td><td>exactly 1 purchase date</td><td>—</td><td><code>order_purchase_timestamp</code> → <code>dim_date</code></td></tr>
+          <tr><td><code>contains</code></td><td>Order → OrderItem</td><td>1..* items per order</td><td><code>partOf</code></td><td><code>order_items.order_id</code></td></tr>
+          <tr><td><code>referencesProduct</code></td><td>OrderItem → Product</td><td>exactly 1 product per item</td><td><code>referencedBy</code></td><td><code>order_items.product_id</code> → <code>dim_products</code></td></tr>
+          <tr><td><code>soldBy</code></td><td>OrderItem → Seller</td><td>exactly 1 seller per item</td><td><code>sells</code></td><td><code>order_items.seller_id</code> → <code>dim_sellers</code></td></tr>
+          <tr><td><code>paidBy</code></td><td>Order → Payment</td><td>0..* (≥ 1 for paid orders)</td><td><code>pays</code></td><td><code>payments.order_id</code> → <code>fct_payments</code></td></tr>
+          <tr><td><code>fulfilledBy</code></td><td>Order → Delivery</td><td>0..1 (0 while undelivered)</td><td><code>delivers</code></td><td>delivery date columns in <code>orders</code></td></tr>
+          <tr><td><code>shipsTo</code></td><td>Order → Geography</td><td>exactly 1 zip prefix</td><td>—</td><td><code>customers.zip_code_prefix</code> → <code>dim_geography</code></td></tr>
+          <tr><td><code>hasEvent</code></td><td>Session → Event</td><td>0..* events per session</td><td><code>occurredIn</code></td><td><code>events.session_id</code></td></tr>
+          <tr><td><code>aboutProduct</code></td><td>Event → Product</td><td>0..1</td><td>—</td><td><code>events.product_id</code> → <code>dim_products</code></td></tr>
+          <tr><td><code>refersTo</code></td><td>Event → Order</td><td>0..1</td><td>—</td><td><code>events.order_id</code> → <code>fct_orders</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Key data properties</h3>
+    <div class="table-wrap">
+      <table>
+        <caption>Literal attributes and their business type</caption>
+        <thead><tr><th style="width:18%">Property</th><th style="width:16%">Domain</th><th style="width:18%">Type</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>orderStatus</code></td><td>Order</td><td>enum OrderStatus</td><td>Lifecycle state; values below</td></tr>
+          <tr><td><code>orderTs</code></td><td>Order</td><td>timestamp</td><td>Purchase time; drives the order date</td></tr>
+          <tr><td><code>price</code></td><td>OrderItem</td><td>decimal(14,2) BRL</td><td>Item price, additive</td></tr>
+          <tr><td><code>freightValue</code></td><td>OrderItem</td><td>decimal(14,2) BRL</td><td>Freight charged on the item, additive</td></tr>
+          <tr><td><code>paymentValue</code></td><td>Payment</td><td>decimal(14,2) BRL</td><td>Amount for one payment row</td></tr>
+          <tr><td><code>installments</code></td><td>Payment</td><td>integer</td><td>Number of installments, ≥ 1</td></tr>
+          <tr><td><code>isLate</code></td><td>Order (derived)</td><td>boolean</td><td>Delivered after the estimated date; non-additive</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Order lifecycle (controlled vocabulary)</h3>
+    <pre><code>CREATED ──approve──▶ APPROVED ──invoice──▶ INVOICED ──ship──▶ SHIPPED ──deliver──▶ DELIVERED
+   │                    │                     │
+   └──────cancel────────┴─────────────────────┴────────────────────────────────────▶ CANCELED
+
+values: created · approved · invoiced · processing · shipped · delivered · unavailable · canceled</code></pre>
+    <p class="small muted">The ontology treats the statuses as individuals with an allowed-transition graph.
+      A status value outside the vocabulary fails the contract gate in Silver before it reaches Gold.</p>
+
+    <h3>Axioms and shapes</h3>
+    <pre><code>@prefix ecom: &lt;https://example.org/ecommerce#&gt; .
+@prefix owl:  &lt;http://www.w3.org/2002/07/owl#&gt; .
+@prefix rdfs: &lt;http://www.w3.org/2000/01/rdf-schema#&gt; .
+@prefix sh:   &lt;http://www.w3.org/ns/shacl#&gt; .
+
+# OWL: every Order is placed by exactly one Customer
+ecom:Order a owl:Class ;
+  rdfs:label "Order"@en ;
+  rdfs:subClassOf [
+    a owl:Restriction ;
+    owl:onProperty ecom:placedBy ;
+    owl:qualifiedCardinality 1 ;
+    owl:onClass ecom:Customer
+  ] .
+
+# OWL: every OrderItem references exactly one Product
+ecom:OrderItem rdfs:subClassOf [
+  a owl:Restriction ;
+  owl:onProperty ecom:referencesProduct ;
+  owl:onClass ecom:Product ;
+  owl:qualifiedCardinality 1
+] .
+
+# SHACL: the same rule as a runnable validation shape
+ecom:OrderItemShape a sh:NodeShape ;
+  sh:targetClass ecom:OrderItem ;
+  sh:property [
+    sh:path ecom:referencesProduct ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:class ecom:Product ;
+  ] .</code></pre>
+    <p class="small">Locally, <code>rdflib</code> + <code>pyshacl</code> validate a sample RDF export; in the
+      pipeline the same axioms are asserted as Spark DQ checks (orphan and cardinality counts), so no
+      RDF engine is needed on Azure.</p>
+
+    <h3>Using the ontology in the pipeline</h3>
+    <ul class="small">
+      <li><b>Contracts.</b> Each JSON contract keeps the physical source names; the ontology supplies the
+        canonical term and definition used in comments, docs and metric names.</li>
+      <li><b>Unity Catalog.</b> Class definitions become table and column <code>COMMENT</code>s plus tags
+        (e.g. <code>ontology:Order</code>), so Catalog Explorer and <code>information_schema</code> carry
+        the semantics without an external tool.</li>
+      <li><b>DQ gates.</b> Object properties map to join assertions: §07 cardinalities become tests in
+        <code>tests/</code> and runtime checks in <code>silver_build.py</code>; a broken relation fails
+        closed before Gold.</li>
+      <li><b>Metric definitions.</b> GMV, AOV and on-time rate are defined once over the ontology and reused
+        by every aggregate, so <code>agg_sales_daily</code> and <code>agg_customer_rfm</code> cannot drift.</li>
+      <li><b>Optional graph export.</b> A Gold → Turtle/JSON-LD job can materialise the graph for a
+        portfolio demo (e.g. <code>contracts/ontology/ecommerce.ttl</code>, planned). It is an output, not a
+        serving dependency; no Neo4j or triple store is provisioned.</li>
+    </ul>
+
+    <h3>Example query over the graph</h3>
+    <pre><code>PREFIX ecom: &lt;https://example.org/ecommerce#&gt;
+
+SELECT ?customer (COUNT(DISTINCT ?order) AS ?orders)
+WHERE {
+  ?order a ecom:Order ;
+         ecom:placedBy ?customer ;
+         ecom:contains/ecom:referencesProduct ?product .
+  FILTER(?product = ecom:product_ABC)
+}
+GROUP BY ?customer
+ORDER BY DESC(?orders)</code></pre>
+    <p class="small muted">Graph traversal is where an ontology earns its keep: the same question in SQL is
+      a four-table join. The schema is the guarantee; the graph is the convenient view.</p>
+
+    <div class="note delta">
+      <b>Why not a full knowledge graph now.</b> A triple store would be another service to pay for, secure
+      and keep in sync while the budget ceiling is $16/month. The ontology is kept at contract level: it
+      defines terms, enforces relations and can be exported on demand from Gold.
+    </div>
+  </section>
+
+  <!-- 9 -->
   <section id="steps">
-    <h2><span class="secnum">07</span> Pipeline steps</h2>
+    <h2><span class="secnum">09</span> Pipeline steps</h2>
     <p class="sec-sub">Ten steps, each with its own colour bar: function, configuration, why this service,
       what was rejected, cost, and failure modes.</p>
 
@@ -701,7 +1412,7 @@ SELECT * FROM ecommerce.gold.fct_orders TIMESTAMP AS OF '2026-11-27 02:00:00';</
           the directory and is weaker at scale; <span class="tag">Event Hubs + Structured Streaming</span>
           ≈ $11/month for the Basic tier alone; <span class="tag">plain <code>spark.read.csv</code></span> no
           incremental state, full rescans.</dd>
-        <dt>Cost</dt><dd class="small">≈ 6 minutes/day on the shared cluster (≈ $3/month, see §10).</dd>
+        <dt>Cost</dt><dd class="small">≈ 6 minutes/day on the shared cluster (≈ $3/month, see §12).</dd>
         <dt>Failure modes</dt><dd class="small">Poison file → Auto Loader <code>_rescued_data</code> column and a
           quarantine branch; schema drift → schema hints + explicit check before write; duplicate files →
           Delta MERGE on the natural key downstream; missing checkpoint → reprocesses the prefix (idempotent
@@ -807,7 +1518,7 @@ SELECT * FROM ecommerce.gold.fct_orders TIMESTAMP AS OF '2026-11-27 02:00:00';</
         <dt>Alternatives rejected</dt><dd class="small"><span class="tag">Azure Data Factory</span> per-activity
           pricing and another service to learn; <span class="tag">Airflow on a VM</span> an always-on server;
           <span class="tag">three separate jobs</span> triple the minimum billing.</dd>
-        <dt>Cost</dt><dd class="small">Orchestration itself free; the shared cluster is the cost (§10).</dd>
+        <dt>Cost</dt><dd class="small">Orchestration itself free; the shared cluster is the cost (§12).</dd>
         <dt>Failure modes</dt><dd class="small">Cluster quota in the region → deploy fails, request quota early;
           task timeout → retries then email; concurrent runs → <code>max_concurrent_runs</code> queues them.</dd>
       </dl>
@@ -876,9 +1587,9 @@ SELECT * FROM ecommerce.gold.fct_orders TIMESTAMP AS OF '2026-11-27 02:00:00';</
     </div>
   </section>
 
-  <!-- 8 -->
+  <!-- 10 -->
   <section id="streaming">
-    <h2><span class="secnum">08</span> Streaming without an always-on bus</h2>
+    <h2><span class="secnum">10</span> Streaming without an always-on bus</h2>
     <p class="sec-sub">The AWS design used Kinesis + Firehose, then deliberately avoided a 24×7 Spark job.
       Azure's equivalent trap is Event Hubs: a Basic namespace is ≈ $11/month before a single event, which is
       most of this budget.</p>
@@ -907,9 +1618,9 @@ SELECT * FROM ecommerce.gold.fct_orders TIMESTAMP AS OF '2026-11-27 02:00:00';</
       exists). Auto Loader picks files up by arrival order; Silver dedupes on <code>event_id</code>.</p>
   </section>
 
-  <!-- 9 -->
+  <!-- 11 -->
   <section id="schedule">
-    <h2><span class="secnum">09</span> Schedule &amp; Workflows</h2>
+    <h2><span class="secnum">11</span> Schedule &amp; Workflows</h2>
     <p class="sec-sub">Three schedules, all enforced by Databricks Workflows. One cluster start per run is
       the rule that keeps the bill predictable.</p>
 
@@ -943,9 +1654,9 @@ ecommerce_maintenance
     </div>
   </section>
 
-  <!-- 10 -->
+  <!-- 12 -->
   <section id="cost">
-    <h2><span class="secnum">10</span> Cost model</h2>
+    <h2><span class="secnum">12</span> Cost model</h2>
     <p class="sec-sub">The arithmetic that decides the architecture. Databricks bills <b>DBU + Azure VM</b>, so
       both lines are estimated. Rates are list prices; verify in the Azure Pricing Calculator.</p>
 
@@ -1014,9 +1725,9 @@ ecommerce_maintenance
     </div>
   </section>
 
-  <!-- 11 -->
+  <!-- 13 -->
   <section id="reliability">
-    <h2><span class="secnum">11</span> Reliability</h2>
+    <h2><span class="secnum">13</span> Reliability</h2>
     <p class="sec-sub">What happens on the second run, the bad row, and the morning after a failure.</p>
 
     <h3>Idempotency</h3>
@@ -1058,9 +1769,9 @@ ecommerce_maintenance
     </div>
   </section>
 
-  <!-- 12 -->
+  <!-- 14 -->
   <section id="drift">
-    <h2><span class="secnum">12</span> Schema drift</h2>
+    <h2><span class="secnum">14</span> Schema drift</h2>
     <p class="sec-sub">Same policy as the AWS plan, implemented with contracts and Delta schema evolution.</p>
 
     <div class="table-wrap">
@@ -1087,9 +1798,9 @@ ecommerce_maintenance
     </div>
   </section>
 
-  <!-- 13 -->
+  <!-- 15 -->
   <section id="security">
-    <h2><span class="secnum">13</span> Security &amp; infrastructure as code</h2>
+    <h2><span class="secnum">15</span> Security &amp; infrastructure as code</h2>
     <p class="sec-sub">Identity-based access, no storage keys, and infrastructure that can be deleted whole.</p>
 
     <h3>Access model</h3>
@@ -1128,9 +1839,9 @@ ecommerce_maintenance
       That split keeps job iteration fast and infrastructure changes reviewable.</p>
   </section>
 
-  <!-- 14 -->
+  <!-- 16 -->
   <section id="cicd">
-    <h2><span class="secnum">14</span> CI/CD</h2>
+    <h2><span class="secnum">16</span> CI/CD</h2>
     <p class="sec-sub">Tests gate the merge; the merge deploys a bundle; rollback is a revert.</p>
 
     <div class="table-wrap">
@@ -1169,9 +1880,9 @@ steps:
       upgrade is workspace OAuth (M2M) with the same bundle commands.</p>
   </section>
 
-  <!-- 15 -->
+  <!-- 17 -->
   <section id="roadmap">
-    <h2><span class="secnum">15</span> Roadmap</h2>
+    <h2><span class="secnum">17</span> Roadmap</h2>
     <p class="sec-sub">Eight phases; the expensive half (Azure resources) starts only after the code runs locally.</p>
 
     <div class="table-wrap">
@@ -1191,12 +1902,12 @@ steps:
         </tbody>
       </table>
     </div>
-    <p class="small muted">Build-phase total ≈ $2–3 after free credits; the steady state is §10.</p>
+    <p class="small muted">Build-phase total ≈ $2–3 after free credits; the steady state is §12.</p>
   </section>
 
-  <!-- 16 -->
+  <!-- 18 -->
   <section id="teardown">
-    <h2><span class="secnum">16</span> Cost cap &amp; teardown</h2>
+    <h2><span class="secnum">18</span> Cost cap &amp; teardown</h2>
     <p class="sec-sub">Two switches: pause the schedule (keep data) and delete the resource group (keep the repo).</p>
 
     <h3>Pause</h3>
@@ -1217,9 +1928,9 @@ az costmanagement query --type ActualCost --timeframe MonthToDate \
     </div>
   </section>
 
-  <!-- 17 -->
+  <!-- 19 -->
   <section id="decisions">
-    <h2><span class="secnum">17</span> Decision log</h2>
+    <h2><span class="secnum">19</span> Decision log</h2>
     <p class="sec-sub">Platform choices that a reviewer should be able to challenge.</p>
 
     <div class="table-wrap">
@@ -1240,9 +1951,9 @@ az costmanagement query --type ActualCost --timeframe MonthToDate \
     </div>
   </section>
 
-  <!-- 18 -->
+  <!-- 20 -->
   <section id="appendix">
-    <h2><span class="secnum">18</span> Appendix</h2>
+    <h2><span class="secnum">20</span> Appendix</h2>
     <p class="sec-sub">Repository shape, bundle skeleton, commands, vocabulary.</p>
 
     <h3>Repository layout</h3>
@@ -1259,6 +1970,7 @@ az costmanagement query --type ActualCost --timeframe MonthToDate \
 │   └── drift_audit.py
 ├── lib/                           # transforms, contracts, pure logic
 ├── contracts/*.json               # one per source
+│   └── ontology/ecommerce.ttl      # (planned) classes, relations, SHACL shapes
 ├── tests/                         # pytest + delta-spark
 ├── terraform/                     # infra only
 ├── scripts/                       # local runner + dev tasks
@@ -1340,14 +2052,25 @@ az group delete --name rg-ecommerce-lakehouse --yes --no-wait</code></pre>
           <tr><td><b>Z-order / liquid clustering</b></td><td>Data layout techniques to skip files; liquid clustering is the modern default.</td></tr>
           <tr><td><b>Time travel</b></td><td>Reading a Delta table as of a version or timestamp.</td></tr>
           <tr><td><b>UniForm</b></td><td>Delta feature that writes Iceberg metadata alongside, for cross-engine reads.</td></tr>
+          <tr><td><b>Star schema</b></td><td>A central fact table joined to conformed dimension tables by surrogate keys.</td></tr>
+          <tr><td><b>Fact table</b></td><td>One business process at a declared grain; holds keys and additive measures.</td></tr>
+          <tr><td><b>Dimension table</b></td><td>Descriptive context for a fact: who, what, where, when, how.</td></tr>
+          <tr><td><b>Grain</b></td><td>The level of detail of one fact row — declared before any column is chosen.</td></tr>
+          <tr><td><b>SCD</b></td><td>Slowly changing dimension: Type 1 overwrites, Type 2 versions with valid-from/to dates.</td></tr>
+          <tr><td><b>Bus matrix</b></td><td>Business processes against conformed dimensions; checks reuse across facts.</td></tr>
+          <tr><td><b>Ontology</b></td><td>Formal vocabulary of classes, relations, instances and constraints for a domain.</td></tr>
+          <tr><td><b>RDF / OWL</b></td><td>Triple data model and its ontology language (W3C); classes, properties, restrictions.</td></tr>
+          <tr><td><b>SHACL</b></td><td>Shape language for validating RDF graphs; the runnable counterpart of OWL axioms.</td></tr>
+          <tr><td><b>SPARQL</b></td><td>Query language for RDF graphs; property paths traverse relations in one query.</td></tr>
+          <tr><td><b>SKOS</b></td><td>Vocabulary for taxonomies and controlled vocabularies such as order status or payment type.</td></tr>
         </tbody>
       </table>
     </div>
   </section>
 
-  <!-- 19 -->
+  <!-- 21 -->
   <section id="sources">
-    <h2><span class="secnum">19</span> Sources</h2>
+    <h2><span class="secnum">21</span> Sources</h2>
     <ul class="small">
       <li><a href="https://azure.microsoft.com/pricing/details/databricks/">Azure Databricks pricing</a> — DBU rates by tier.</li>
       <li><a href="https://azure.microsoft.com/pricing/details/storage/data-lake/">ADLS Gen2 pricing</a> — storage and transactions.</li>
@@ -1358,6 +2081,11 @@ az group delete --name rg-ecommerce-lakehouse --yes --no-wait</code></pre>
       <li><a href="https://docs.databricks.com/aws/en/dev-tools/bundles/">Databricks Asset Bundles</a> — deploy jobs from Git.</li>
       <li><a href="https://learn.microsoft.com/azure/cost-management-billing/costs/tutorial-acm-create-budgets">Azure budgets</a> — alerts and forecast.</li>
       <li><a href="https://learn.microsoft.com/azure/databricks/administration-guide/system-tables/billing">Billing system tables</a> — per-job cost attribution.</li>
+      <li><a href="https://www.kimballgroup.com/data-warehouse-business-intelligence-resources/kimball-techniques/dimensional-modeling-techniques/">Kimball dimensional modelling techniques</a> — grain, facts, conformed dimensions, bus matrix.</li>
+      <li><a href="https://www.w3.org/TR/owl2-overview/">OWL 2 Web Ontology Language</a> — classes, properties and cardinality restrictions.</li>
+      <li><a href="https://www.w3.org/TR/shacl/">SHACL</a> — shapes for validating RDF graphs.</li>
+      <li><a href="https://www.w3.org/TR/sparql11-query/">SPARQL 1.1 Query</a> — property paths over RDF relations.</li>
+      <li><a href="https://www.w3.org/TR/skos-reference/">SKOS</a> — controlled vocabularies and taxonomies.</li>
     </ul>
   </section>
 
@@ -1366,7 +2094,7 @@ az group delete --name rg-ecommerce-lakehouse --yes --no-wait</code></pre>
 
 <footer>
   <div class="wrap">
-    <p><b>Azure Databricks E-commerce Lakehouse — Build Plan</b> · draft v1 · 28 Nov 2026</p>
+    <p><b>Azure Databricks E-commerce Lakehouse — Build Plan</b> · draft v2 · 28 Nov 2026</p>
     <p>Prices are list-price estimates, not a quote. Verify with the Azure Pricing Calculator and the
       Databricks pricing page before committing; keep the $15 budget alert in place.</p>
     <p class="small">Scope reminder: the pipeline stops at the Gold zone. Dashboards, BI and ML are out of scope.</p>

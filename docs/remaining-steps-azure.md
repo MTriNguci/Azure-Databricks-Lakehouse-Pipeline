@@ -1,7 +1,7 @@
 # Remaining Steps — Azure/Databricks
 
-> The local half is **done and verified**. Nothing in Azure has been created yet, and the dataset has
-> not been downloaded.
+> Local half **done and verified**. Azure baseline exists: workspace, project lake, budgets. Dataset has
+> not been downloaded, and there are no Unity Catalog objects or runs yet.
 > Full instructions: `azure-databricks-setup-guide.md` · design: `azure-databricks-pipeline-plan.html`.
 
 ---
@@ -21,6 +21,10 @@
 | Dev image | `ecommerce-delta-dev:3.5` built (Python 3.10 + JDK 17) |
 | Tests | host: 9 passed / 2 skipped · container: **13 passed** |
 | Local pipeline | 6 Delta tables written under `data/staging/delta/bronze/` |
+| Azure subscription | `Azure subscription 1` (`ae5598ce…`), tenant `mtringuyen2112gmail.onmicrosoft.com`, signed in as Owner |
+| Databricks workspace | `myDatabricksWS` in `myAzFreeResource`, Southeast Asia, **trial** SKU, URL `adb-7405617341794777.17.azuredatabricks.net`; SCC on, managed VNet (no customer VNet), managed RG `myAzMRG` |
+| Project lake | `stecommercelake29p4zd` in `rg-ecommerce-lakehouse` — StorageV2, Standard_LRS, HNS on, TLS 1.2, public blob off, shared key off, container `lake`; access connector identity and user both have Storage Blob Data Contributor |
+| Budgets | `ecommerce-monthly-5`, `-10`, `-15` (monthly, actual + forecasted alerts to the account email) |
 
 Reproduce the last two at any time:
 
@@ -59,26 +63,27 @@ docker run --rm -v "${PWD}:/workspace" -w /workspace ecommerce-delta-dev:3.5 `
 
 ## 3. Azure account and budgets (≈1 hour, $0)
 
-- [ ] Sign in; pick one region (`southeastasia` or `eastus`).
-- [ ] Budgets at $5 / $10 / $15 with email alerts **before** creating resources.
-- [ ] `az login` → confirm subscription.
-- [ ] Register `Microsoft.Databricks` and `Microsoft.Storage`.
-- [ ] Note the free-credit and Databricks-trial expiry dates.
+- [x] Sign in; region = `southeastasia` (workspace + lake).
+- [x] Budgets at $5 / $10 / $15 with email alerts.
+- [x] `az login` → subscription confirmed.
+- [x] `Microsoft.Databricks` and `Microsoft.Storage` registered.
+- [ ] Note the free-credit and Databricks-trial expiry dates (workspace SKU is `trial`).
 
 ## 4. Infrastructure and Unity Catalog (≈2 hours, ≈ $0.10)
 
-- [ ] Terraform state storage + `terraform init`.
-- [ ] Apply: RG, ADLS Gen2 with HNS, access connector + role, Premium workspace.
-- [ ] UC metastore, workspace assignment, storage credential, external location.
+- [ ] Terraform state storage + `terraform init` (workspace, RG, lake, access-connector role were created
+      with Azure CLI instead; reconcile/import later or keep Terraform for the remaining resources).
+- [x] Workspace + project RG + ADLS Gen2 with HNS + access-connector role + budgets.
+- [ ] UC storage credential + external location on `abfss://lake@stecommercelake29p4zd.dfs.core.windows.net/`.
 - [ ] Catalog `ecommerce` + schemas `bronze/silver/gold/ops` + grants.
-- [ ] Upload CSVs with azcopy.
+- [ ] Upload CSVs with azcopy (AAD login; shared key is disabled).
 
 **Done when:** `SHOW CATALOGS` lists `ecommerce`; external location READ/WRITE; files under
 `raw/olist/ingest_date=…`.
 
 ## 5. First cloud runs (≈2 hours, ≈ $1)
 
-- [ ] Fill `<workspace-id>` / `<storage>` placeholders in `databricks.yml` and `resources/jobs.yml`.
+- [x] Fill `<workspace-id>` / `<storage>` placeholders — `databricks.yml` points at the workspace and `stecommercelake29p4zd`.
 - [ ] `databricks auth login` + `databricks bundle deploy -t dev`.
 - [ ] Bronze run → counts; Silver + Gold → revenue reconciles.
 - [ ] Run twice → idempotent; time travel query works.
@@ -112,12 +117,12 @@ docker run --rm -v "${PWD}:/workspace" -w /workspace ecommerce-delta-dev:3.5 `
 
 ## Decisions before step 3
 
-1. **Region:** Southeast Asia (latency) vs East US (price) — changing later means rebuilding.
-2. **Tier:** Premium for Unity Catalog (recommended) vs Standard + Hive metastore.
-3. **Databricks offering:** Azure workspace (this guide) vs Databricks Free Edition (no resource group;
-   skip Terraform/storage and use UC managed storage).
+1. **Region:** `southeastasia` — chosen and built.
+2. **Tier:** workspace is currently the **trial** SKU. Unity Catalog needs Premium features — confirm the
+   trial includes them and what happens after the 14 days.
+3. **Databricks offering:** Azure workspace — chosen and built.
 
 ## What is left, in one sentence
 
-Download the data, push the repo, create the Azure baseline + Unity Catalog, deploy the bundle, run and
-schedule it, then prove idempotency, drift and cost before pausing it.
+Download the data, push the repo, wire Unity Catalog to the lake, deploy the bundle, run and schedule
+it, then prove idempotency, drift and cost before pausing it.

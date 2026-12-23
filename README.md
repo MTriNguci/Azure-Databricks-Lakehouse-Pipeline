@@ -40,8 +40,9 @@ docs/                     plan, setup guide, remaining steps
 
 ## Cloud
 
-Follow `docs/azure-databricks-setup-guide.md` (Part B). The bundle host and variables are placeholders
-(`<workspace-id>`, `<storage>`) — set them once the workspace exists.
+Follow `docs/azure-databricks-setup-guide.md` (Part B). The bundle host and variables are filled in for
+the current workspace (`adb-7405617341794777.17.azuredatabricks.net`) and lake (`stecommercelake29p4zd`,
+container `lake`).
 
 ## Cost
 
