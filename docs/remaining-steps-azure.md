@@ -29,6 +29,9 @@
 | Unity Catalog | metastore `metastore_azure_southeastasia` (`3e6e9fe1-0677-4e49-be97-cd601426e4f7`) assigned to `myDatabricksWS`; catalog `ecommerce` (storage root `abfss://lake@stecommercelake29p4zd.dfs.core.windows.net/unity_catalog/ecommerce`); schemas `bronze`, `silver`, `gold`, `ops`; credential `ecommerce_lake` (access connector `unity-catalog-access-connector`) and external location `ecommerce_lake` |
 | Raw data | 9 Olist CSVs in `abfss://lake@stecommercelake29p4zd.dfs.core.windows.net/raw/olist/ingest_date=2026-12-23/` |
 | Access notes | guest UPN `mtringuyen2112_gmail.com#EXT#@mtringuyen2112gmail.onmicrosoft.com` has workspace ADMIN; account API required assigning that principal to the workspace; Databricks workspace ingress policy allows API access |
+| Terraform | `terraform/` added — remote state in `rg-tfstate`/`sttfstateecomcs4f8r`/`tfstate` (AAD auth); imports done for RG, lake, container, 2 role assignments, 3 budgets; `terraform plan` → **No changes** |
+| Bundle | `databricks bundle validate` OK; `databricks bundle deploy -t dev` created jobs `ecommerce_daily`, `ecommerce_maintenance`, `ecommerce_stream_demo`; files synced to the guest user's bundle path |
+| Cluster SKU blocker | Southeast Asia has **no available Databricks-supported CPU VM SKU** for this subscription: DS3_v2, D3_v2, D4s_v3, D4s_v6 → Azure `SkuNotAvailable`; D4s_v5, E4s_v5 → quota 0 (`standardDSv5Family`, `standardESv5Family`); only GPU `NC4as_T4_v3`/`NC8as_T4_v3` are unrestricted but their quota is 0. `eastus` has plenty of available SKUs (e.g. D4ads_v5, D4ds_v6) |
 
 Reproduce the last two at any time:
 
@@ -75,8 +78,10 @@ docker run --rm -v "${PWD}:/workspace" -w /workspace ecommerce-delta-dev:3.5 `
 
 ## 4. Infrastructure and Unity Catalog (≈2 hours, ≈ $0.10)
 
-- [ ] Terraform state storage + `terraform init` — **not used**: workspace, RG, lake, access-connector
-      role, UC objects were created with Azure CLI / Databricks CLI; there is no `terraform/` folder in the repo.
+- [x] Terraform state storage + `terraform init` (`rg-tfstate` / `sttfstateecomcs4f8r` / `tfstate`);
+      `terraform/` now manages RG, lake, container, access connector + user role assignments, 3 budgets —
+      imported, `terraform plan` clean. Workspace and access connector remain read-only references
+      (portal-created workspace lives in `myAzFreeResource`; access connector is in the Databricks-managed RG).
 - [x] Workspace + project RG + ADLS Gen2 with HNS + access-connector role + budgets.
 - [x] UC storage credential `ecommerce_lake` + external location `ecommerce_lake` on `abfss://lake@stecommercelake29p4zd.dfs.core.windows.net/`.
 - [x] Catalog `ecommerce` + schemas `bronze/silver/gold/ops` (owner: workspace admin).
@@ -92,7 +97,12 @@ docker run --rm -v "${PWD}:/workspace" -w /workspace ecommerce-delta-dev:3.5 `
 
 - [x] Fill `<workspace-id>` / `<storage>` placeholders — `databricks.yml` points at the workspace and `stecommercelake29p4zd`.
 - [x] `databricks auth login` (profile `dev`, workspace OAuth) + `databricks bundle validate -t dev` → **Validation OK**.
-- [ ] `databricks bundle deploy -t dev` + first Bronze run.
+- [x] `databricks bundle deploy -t dev` → 3 jobs created (fixed: `include: resources/*.yml`, dynamic
+      `root_path`, removed `autotermination_minutes` from job clusters, added `ResourceClass: SingleNode` tag,
+      `spark.master: local[*]`).
+- [ ] First Bronze run — **blocked on cluster VM SKU** (see done table): Azure blocks all supported CPU SKUs in
+      southeastasia for this subscription. Options: recreate workspace in a region with capacity (`eastus`),
+      request a quota/SKU change, or use serverless compute.
 - [ ] Bronze run → counts; Silver + Gold → revenue reconciles.
 - [ ] Run twice → idempotent; time travel query works.
 

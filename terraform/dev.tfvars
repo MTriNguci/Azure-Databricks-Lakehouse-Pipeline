@@ -1,0 +1,11 @@
+# Values for the current dev subscription. No secrets are stored here.
+subscription_id               = "ae5598ce-e6ce-4210-bbe6-aa6b86213509"
+location                      = "southeastasia"
+lake_resource_group           = "rg-ecommerce-lakehouse"
+lake_storage_account          = "stecommercelake29p4zd"
+lake_container                = "lake"
+access_connector_principal_id = "18bf8333-25a9-436a-a45a-29f2fd21568e"
+user_object_id                = "82860b1f-1f23-4a93-af1b-554c606d2812"
+workspace_resource_group      = "myAzFreeResource"
+workspace_name                = "myDatabricksWS"
+alert_email                   = "mtringuyen2112@gmail.com"

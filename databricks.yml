@@ -1,6 +1,16 @@
 bundle:
   name: ecommerce-azure-databricks
 
+include:
+  - resources/*.yml
+
+sync:
+  include:
+    - src/**
+    - lib/**
+    - contracts/**
+    - resources/**
+
 variables:
   catalog:
     default: ecommerce
@@ -18,4 +28,4 @@ targets:
   dev:
     default: true
     workspace:
-      root_path: /Workspace/Users/mtringuyen2112@gmail.com/.bundle/${bundle.name}/${bundle.target}
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}
