@@ -37,15 +37,8 @@ resource "azurerm_storage_container" "lake" {
   container_access_type = "private"
 }
 
-# Access connectors live in the Databricks-managed resource groups
-# (myAzMRG for the old southeastasia workspace, myMRG for the eastus workspace);
-# only the grants on the project lake are managed here.
-resource "azurerm_role_assignment" "uc_lake" {
-  scope                = azurerm_storage_account.lake.id
-  role_definition_name = "Storage Blob Data Contributor"
-  principal_id         = var.access_connector_principal_id
-}
-
+# The access connector of the active eastus workspace lives in the
+# Databricks-managed RG myMRG; only its grant on the project lake is managed here.
 resource "azurerm_role_assignment" "uc_lake_eus" {
   scope                = azurerm_storage_account.lake.id
   role_definition_name = "Storage Blob Data Contributor"

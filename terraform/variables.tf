@@ -24,12 +24,6 @@ variable "lake_container" {
   default = "lake"
 }
 
-variable "access_connector_principal_id" {
-  type        = string
-  description = "Principal ID of the Unity Catalog access connector (managed in the Databricks managed RG)."
-  default     = "18bf8333-25a9-436a-a45a-29f2fd21568e"
-}
-
 variable "access_connector_eastus_principal_id" {
   type        = string
   description = "Principal ID of the eastus workspace Unity Catalog access connector (managed RG myMRG)."
