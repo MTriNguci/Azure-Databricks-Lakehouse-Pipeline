@@ -4,6 +4,16 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import sys
+from pathlib import Path
+
+try:
+    _here = Path(__file__).resolve().parent
+except NameError:  # Databricks executes the file through exec()
+    import inspect
+
+    _here = Path(inspect.currentframe().f_code.co_filename).resolve().parent
+sys.path.insert(0, str(_here.parent))
 
 from pyspark.sql import functions as F
 
@@ -23,7 +33,7 @@ CONTRACT_TABLES = {
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--catalog", default="ecommerce")
-    args = parser.parse_args(argv or [])
+    args = parser.parse_args(sys.argv[1:] if argv is None else argv)
 
     spark = get_spark("drift_audit")
     spark.sql(f"CREATE SCHEMA IF NOT EXISTS {args.catalog}.ops")
@@ -71,7 +81,6 @@ def main(argv: list[str] | None = None) -> None:
         ).write.mode("append").saveAsTable(f"{args.catalog}.ops.schema_drift_events")
 
     print(f"drift audit complete: {len(rows)} events")
-    spark.stop()
 
 
 if __name__ == "__main__":

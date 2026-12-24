@@ -22,16 +22,17 @@
 | Tests | host: 9 passed / 2 skipped · container: **13 passed** |
 | Local pipeline | 6 Delta tables written under `data/staging/delta/bronze/` |
 | Azure subscription | `Azure subscription 1` (`ae5598ce…`), tenant `mtringuyen2112gmail.onmicrosoft.com`, signed in as Owner |
-| Databricks workspace | `myDatabricksWS` in `myAzFreeResource`, Southeast Asia, **trial** SKU, URL `adb-7405617341794777.17.azuredatabricks.net`; SCC on, managed VNet (no customer VNet), managed RG `myAzMRG` |
+| Databricks workspace | **`myDatabrickWS-eUS`** in `myDatabrickRG`, **eastus**, sku **premium**, URL `adb-7405609714605191.11.azuredatabricks.net`; Hybrid compute; **No Public IP = No** (managed RG `myMRG`, no NAT gateway). Old southeastasia workspace (`myAzMRG`) was deleted |
 | Project lake | `stecommercelake29p4zd` in `rg-ecommerce-lakehouse` — StorageV2, Standard_LRS, HNS on, TLS 1.2, public blob off, shared key off, container `lake`; access connector identity and user both have Storage Blob Data Contributor |
 | Budgets | `ecommerce-monthly-5`, `-10`, `-15` (monthly, actual + forecasted alerts to the account email) |
-| Databricks account / auth | account `b3edc07a-…`, workspace 7405617341794777, **PREMIUM** tier in the account API; CLI profiles `dev` (workspace OAuth) and `acc` (account OAuth); `databricks bundle validate` OK |
-| Unity Catalog | metastore `metastore_azure_southeastasia` (`3e6e9fe1-0677-4e49-be97-cd601426e4f7`) assigned to `myDatabricksWS`; catalog `ecommerce` (storage root `abfss://lake@stecommercelake29p4zd.dfs.core.windows.net/unity_catalog/ecommerce`); schemas `bronze`, `silver`, `gold`, `ops`; credential `ecommerce_lake` (access connector `unity-catalog-access-connector`) and external location `ecommerce_lake` |
-| Raw data | 9 Olist CSVs in `abfss://lake@stecommercelake29p4zd.dfs.core.windows.net/raw/olist/ingest_date=2026-12-23/` |
-| Access notes | guest UPN `mtringuyen2112_gmail.com#EXT#@mtringuyen2112gmail.onmicrosoft.com` has workspace ADMIN; account API required assigning that principal to the workspace; Databricks workspace ingress policy allows API access |
-| Terraform | `terraform/` added — remote state in `rg-tfstate`/`sttfstateecomcs4f8r`/`tfstate` (AAD auth); imports done for RG, lake, container, 2 role assignments, 3 budgets; `terraform plan` → **No changes** |
-| Bundle | `databricks bundle validate` OK; `databricks bundle deploy -t dev` created jobs `ecommerce_daily`, `ecommerce_maintenance`, `ecommerce_stream_demo`; files synced to the guest user's bundle path |
-| Cluster SKU blocker | Southeast Asia has **no available Databricks-supported CPU VM SKU** for this subscription: DS3_v2, D3_v2, D4s_v3, D4s_v6 → Azure `SkuNotAvailable`; D4s_v5, E4s_v5 → quota 0 (`standardDSv5Family`, `standardESv5Family`); only GPU `NC4as_T4_v3`/`NC8as_T4_v3` are unrestricted but their quota is 0. `eastus` has plenty of available SKUs (e.g. D4ads_v5, D4ds_v6) |
+| Databricks account / auth | account `b3edc07a-…`, workspace `7405609714605191`; CLI profiles `dev` (old), **`eus`** (active eastus workspace) and `acc`; guest user has workspace ADMIN + entitlements on the new workspace |
+| Unity Catalog | metastore `metastore_azure_eastus` (`9f146502-07a6-4164-a27e-858f355ee548`) assigned to `myDatabrickWS-eUS`; catalog `ecommerce` (storage root `abfss://lake@stecommercelake29p4zd.dfs.core.windows.net/unity_catalog/eastus/ecommerce`); schemas `bronze/silver/gold/ops`; credential `ecommerce_lake` using myMRG access connector (principal `c967fb48-087b-4e41-a60a-4280eb33d8e3`); external location `ecommerce_lake`; external volumes `ecommerce.bronze.raw` (`/raw`) and `ecommerce.bronze.checkpoints` (`/checkpoints`) |
+| Raw data | 9 Olist CSVs in `raw/olist/ingest_date=2026-12-23/` and `2026-12-24/`; sample 200 events in `raw/events/2026/12/24/`; job reads through volumes `/Volumes/ecommerce/bronze/raw` |
+| Access notes | guest UPN `mtringuyen2112_gmail.com#EXT#@…` is workspace ADMIN with `workspace-access`, `databricks-sql-access`, `allow-cluster-create`, `allow-instance-pool-create`; account-level and workspace ingress policies now allow API |
+| Terraform | `terraform/` imports RG, lake, container, 2 Storage Blob role grants on the lake (old sea connector + new myMRG connector), 3 budgets; `terraform plan` → **No changes**; workspace is a read-only data source (`myDatabrickRG`/`myDatabrickWS-eUS`) |
+| Bundle | `databricks bundle validate` OK; jobs deployed to eastus (`ecommerce_daily`, `ecommerce_maintenance`, `ecommerce_stream_demo`); job clusters use `Standard_D4ds_v6`, `data_security_mode: SINGLE_USER`, single-node tags, `PYTHONPATH=${workspace.file_path}` |
+| Pipeline | `ecommerce_daily` run **SUCCESS** 2026-12-24 (bronze → silver → gold) and a **second run SUCCESS** (idempotent); 6 bronze + 6 silver + 2 gold managed Delta tables in catalog `ecommerce` |
+| SKU note | southeastasia is unusable for this subscription (all general-purpose SKUs restricted/quota 0); **eastus works with `Standard_D4ds_v6`** (StandardDdsv6Family quota 10). `D4ds_v5`/`D4s_v5` are quota 0 there too |
 
 Reproduce the last two at any time:
 
@@ -95,29 +96,37 @@ docker run --rm -v "${PWD}:/workspace" -w /workspace ecommerce-delta-dev:3.5 `
 
 ## 5. First cloud runs (≈2 hours, ≈ $1)
 
-- [x] Fill `<workspace-id>` / `<storage>` placeholders — `databricks.yml` points at the workspace and `stecommercelake29p4zd`.
-- [x] `databricks auth login` (profile `dev`, workspace OAuth) + `databricks bundle validate -t dev` → **Validation OK**.
-- [x] `databricks bundle deploy -t dev` → 3 jobs created (fixed: `include: resources/*.yml`, dynamic
-      `root_path`, removed `autotermination_minutes` from job clusters, added `ResourceClass: SingleNode` tag,
-      `spark.master: local[*]`).
-- [ ] First Bronze run — **blocked on cluster VM SKU** (see done table): Azure blocks all supported CPU SKUs in
-      southeastasia for this subscription. Options: recreate workspace in a region with capacity (`eastus`),
-      request a quota/SKU change, or use serverless compute.
-- [ ] Bronze run → counts; Silver + Gold → revenue reconciles.
-- [ ] Run twice → idempotent; time travel query works.
+- [x] Fill `<workspace-id>` / `<storage>` placeholders — `databricks.yml` points at the eastus workspace and `stecommercelake29p4zd`.
+- [x] `databricks auth login` (profile `eus` = active eastus workspace; `dev` remains the old profile) + `databricks bundle validate -t dev` → **Validation OK**.
+- [x] `databricks bundle deploy -t dev --profile eus` → 3 jobs created in eastus (fixed: `include: resources/*.yml`,
+      dynamic `root_path`, removed `autotermination_minutes` from job clusters, added `ResourceClass: SingleNode`,
+      `spark.master: local[*]`, `data_security_mode: SINGLE_USER`, `PYTHONPATH=${workspace.file_path}`).
+- [x] First full run **2026-12-24 17:15 UTC** — bronze, silver, gold all **SUCCESS**; cluster `Standard_D4ds_v6`.
+      Runtime fixes along the way: `sys.argv` handling, `lib` import under Databricks exec, UC volumes for
+      raw/checkpoints, `SINGLE_USER` security mode, removed `overwriteSchema` dynamic-partition conflict,
+      create-if-missing tables in silver/gold, removed `spark.stop()` hang.
+- [x] Tables created: **6 bronze + 6 silver + 2 gold** managed Delta tables in `ecommerce`
+      (`bronze.*_raw`, `silver.*`, `gold.fct_orders`, `gold.agg_sales_daily`). Write logs confirmed; row counts
+      and revenue reconciliation not independently queried (no SQL warehouse).
+- [x] Run twice → **SUCCESS** both runs (idempotent; MERGE upserts + create-if-missing).
+- [ ] Time-travel query check pending (needs a SQL/compute run).
 
 ## 6. Schedule and maintenance (≈1 hour, ≈ $0.60/month)
 
-- [ ] Unpause `ecommerce_daily`, confirm failure email by breaking a task.
-- [ ] Run `ecommerce_maintenance` once; confirm drift audit and bounded history.
+- [x] Schedules unpaused in `resources/jobs.yml` (`pause_status: UNPAUSED`) and deployed — `ecommerce_daily` 02:00 UTC, `ecommerce_maintenance` Sun 03:00 UTC.
+- [ ] Failure-email drill (break a task on purpose) not done.
+- [x] `ecommerce_maintenance` ran once — `optimize_vacuum` and `drift_audit` both **SUCCESS**.
 
 ## 7. Streaming demo (≈1 hour, ≈ $0.50)
 
-- [ ] Generate JSONL, upload to `raw/events/`, run `ecommerce_stream_demo`.
-- [ ] Duplicate `event_id` collapses in Silver.
-- [ ] Optional Event Hubs day: create, demo, delete the namespace the same day.
+- [x] Generated JSONL and uploaded to `raw/events/2026/12/24/` (200 + 100 events); `ecommerce_stream_demo` started.
+- [ ] Duplicate `event_id` collapse in Silver not verified (stream demo job only runs bronze events; a silver run would be needed).
+- [ ] Optional Event Hubs day: not done (deliberately out of scope).
 
 ## 8. CI/CD (≈2 hours, ≈ $0.10)
+
+Blocked on GitHub authentication (`gh auth status` → not logged in); remote exists:
+`https://github.com/MTriNguci/Azure-Databricks-Lakehouse-Pipeline.git`.
 
 - [ ] Entra app registration + federated credential for this repo/branch.
 - [ ] Databricks service principal + token; grants on schemas.
@@ -135,14 +144,15 @@ docker run --rm -v "${PWD}:/workspace" -w /workspace ecommerce-delta-dev:3.5 `
 
 ## Decisions before step 3
 
-1. **Region:** `southeastasia` — chosen and built.
-2. **Tier:** the Azure resource is the **trial** SKU, but the Databricks account API reports pricing tier
-   **PREMIUM**; Unity Catalog is enabled and assigned. Confirm what happens to the trial/Premium tier and
-   NAT-gateway billing after the 14 days.
-3. **Databricks offering:** Azure workspace — chosen and built. Account `b3edc07a-…`, metastore
-   `3e6e9fe1-0677-4e49-be97-cd601426e4f7` (region southeastasia).
+1. **Region:** `southeastasia` was unusable for compute (no supported CPU SKUs/quota 0) → **moved to `eastus`**
+   (`myDatabrickWS-eUS`). Project lake stays in `southeastasia` and is accessed cross-region via UC volumes.
+2. **Tier:** new eastus workspace is sku `premium` (account pricing tier PREMIUM), UC enabled automatically.
+   No NAT gateway / static public IP in managed RG `myMRG`. Budget alerts remain at $5/$10/$15.
+3. **Databricks offering:** Azure workspace — account `b3edc07a-…`, new metastore
+   `metastore_azure_eastus` (`9f146502-07a6-4164-a27e-858f355ee548`). The old southeastasia workspace/metastore
+   were deleted (old metastore id `3e6e9fe1-…` is historical only).
 
 ## What is left, in one sentence
 
-Push the repo, deploy the bundle, run and schedule it, then prove idempotency, drift and cost before
-pausing it.
+The pipeline is green and scheduled in eastus; what remains is the streaming verification, CI/CD
+(needs GitHub login), the drift/backfill drills and a first-month cost review.

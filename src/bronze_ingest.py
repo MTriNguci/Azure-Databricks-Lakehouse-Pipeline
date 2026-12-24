@@ -9,6 +9,16 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import sys
+from pathlib import Path
+
+try:
+    _here = Path(__file__).resolve().parent
+except NameError:  # Databricks executes the file through exec()
+    import inspect
+
+    _here = Path(inspect.currentframe().f_code.co_filename).resolve().parent
+sys.path.insert(0, str(_here.parent))
 
 from pyspark.sql import functions as F
 
@@ -54,7 +64,6 @@ def ingest_csv(spark, table: str, schema, filename: str, args: argparse.Namespac
 
     (
         df.write.mode("overwrite")
-        .option("overwriteSchema", "true")
         .partitionBy("ingest_date")
         .format("delta")
         .saveAsTable(f"{args.catalog}.bronze.{table}_raw")
@@ -84,7 +93,7 @@ def ingest_events(spark, args: argparse.Namespace) -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    args = parse_args(argv or [])
+    args = parse_args(sys.argv[1:] if argv is None else argv)
     spark = get_spark("bronze_ingest")
     spark.conf.set("spark.sql.sources.partitionOverwriteMode", "dynamic")
 
@@ -93,7 +102,6 @@ def main(argv: list[str] | None = None) -> None:
             ingest_csv(spark, table, schema, filename, args)
 
     ingest_events(spark, args)
-    spark.stop()
 
 
 if __name__ == "__main__":

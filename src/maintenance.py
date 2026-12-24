@@ -3,6 +3,16 @@
 from __future__ import annotations
 
 import argparse
+import sys
+from pathlib import Path
+
+try:
+    _here = Path(__file__).resolve().parent
+except NameError:  # Databricks executes the file through exec()
+    import inspect
+
+    _here = Path(inspect.currentframe().f_code.co_filename).resolve().parent
+sys.path.insert(0, str(_here.parent))
 
 from lib.spark import get_spark
 
@@ -22,7 +32,7 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--catalog", default="ecommerce")
     parser.add_argument("--retain_hours", type=int, default=168)
-    args = parser.parse_args(argv or [])
+    args = parser.parse_args(sys.argv[1:] if argv is None else argv)
 
     spark = get_spark("maintenance")
     for table in TABLES:
@@ -33,7 +43,6 @@ def main(argv: list[str] | None = None) -> None:
             print(f"maintained {full}")
         except Exception as exc:  # noqa: BLE001 - one bad table must not stop the rest
             print(f"skipped {full}: {exc}")
-    spark.stop()
 
 
 if __name__ == "__main__":

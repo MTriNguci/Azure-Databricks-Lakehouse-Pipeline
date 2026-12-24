@@ -3,6 +3,16 @@
 from __future__ import annotations
 
 import argparse
+import sys
+from pathlib import Path
+
+try:
+    _here = Path(__file__).resolve().parent
+except NameError:  # Databricks executes the file through exec()
+    import inspect
+
+    _here = Path(inspect.currentframe().f_code.co_filename).resolve().parent
+sys.path.insert(0, str(_here.parent))
 
 from lib.spark import get_spark
 
@@ -10,7 +20,7 @@ from lib.spark import get_spark
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--catalog", default="ecommerce")
-    args = parser.parse_args(argv or [])
+    args = parser.parse_args(sys.argv[1:] if argv is None else argv)
     c = args.catalog
 
     spark = get_spark("gold_build")
@@ -35,34 +45,51 @@ def main(argv: list[str] | None = None) -> None:
                  o.delivery_days, o.is_late
         """
     )
-    spark.sql(
-        f"""
-        MERGE INTO {c}.gold.fct_orders t
-        USING fct_stage s
-        ON t.order_id = s.order_id
-        WHEN MATCHED AND s._ingest_ts > t._ingest_ts THEN UPDATE SET *
-        WHEN NOT MATCHED THEN INSERT *
-        """
-    )
+    if not spark.catalog.tableExists(f"{c}.gold.fct_orders"):
+        spark.sql("SELECT * FROM fct_stage").write.format("delta").saveAsTable(
+            f"{c}.gold.fct_orders"
+        )
+        print(f"created {c}.gold.fct_orders")
+    else:
+        spark.sql(
+            f"""
+            MERGE INTO {c}.gold.fct_orders t
+            USING fct_stage s
+            ON t.order_id = s.order_id
+            WHEN MATCHED AND s._ingest_ts > t._ingest_ts THEN UPDATE SET *
+            WHEN NOT MATCHED THEN INSERT *
+            """
+        )
+        print(f"merged {c}.gold.fct_orders")
 
     spark.sql(
         f"""
-        MERGE INTO {c}.gold.agg_sales_daily t
-        USING (
-          SELECT order_date, count(*) AS orders, sum(items) AS items,
-                 sum(item_revenue) AS revenue, sum(freight) AS freight
-          FROM {c}.gold.fct_orders
-          WHERE order_date IS NOT NULL
-          GROUP BY order_date
-        ) s
-        ON t.order_date = s.order_date
-        WHEN MATCHED THEN UPDATE SET *
-        WHEN NOT MATCHED THEN INSERT *
+        CREATE OR REPLACE TEMP VIEW agg_sales_daily_stage AS
+        SELECT order_date, count(*) AS orders, sum(items) AS items,
+               sum(item_revenue) AS revenue, sum(freight) AS freight
+        FROM {c}.gold.fct_orders
+        WHERE order_date IS NOT NULL
+        GROUP BY order_date
         """
     )
+    if not spark.catalog.tableExists(f"{c}.gold.agg_sales_daily"):
+        spark.sql("SELECT * FROM agg_sales_daily_stage").write.format("delta").saveAsTable(
+            f"{c}.gold.agg_sales_daily"
+        )
+        print(f"created {c}.gold.agg_sales_daily")
+    else:
+        spark.sql(
+            f"""
+            MERGE INTO {c}.gold.agg_sales_daily t
+            USING agg_sales_daily_stage s
+            ON t.order_date = s.order_date
+            WHEN MATCHED THEN UPDATE SET *
+            WHEN NOT MATCHED THEN INSERT *
+            """
+        )
+        print(f"merged {c}.gold.agg_sales_daily")
 
     print(f"wrote {c}.gold.fct_orders and {c}.gold.agg_sales_daily")
-    spark.stop()
 
 
 if __name__ == "__main__":

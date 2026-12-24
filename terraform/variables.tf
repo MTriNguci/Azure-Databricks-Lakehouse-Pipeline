@@ -30,6 +30,12 @@ variable "access_connector_principal_id" {
   default     = "18bf8333-25a9-436a-a45a-29f2fd21568e"
 }
 
+variable "access_connector_eastus_principal_id" {
+  type        = string
+  description = "Principal ID of the eastus workspace Unity Catalog access connector (managed RG myMRG)."
+  default     = "c967fb48-087b-4e41-a60a-4280eb33d8e3"
+}
+
 variable "user_object_id" {
   type        = string
   description = "Entra ID object ID of the user that also needs blob data access for uploads."

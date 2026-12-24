@@ -3,6 +3,16 @@
 from __future__ import annotations
 
 import argparse
+import sys
+from pathlib import Path
+
+try:
+    _here = Path(__file__).resolve().parent
+except NameError:  # Databricks executes the file through exec()
+    import inspect
+
+    _here = Path(inspect.currentframe().f_code.co_filename).resolve().parent
+sys.path.insert(0, str(_here.parent))
 
 from lib.spark import get_spark
 
@@ -77,7 +87,7 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--catalog", default="ecommerce")
     parser.add_argument("--run_date", default="")
-    args = parser.parse_args(argv or [])
+    args = parser.parse_args(sys.argv[1:] if argv is None else argv)
 
     spark = get_spark("silver_build")
 
@@ -90,20 +100,24 @@ def main(argv: list[str] | None = None) -> None:
               FROM ({select_sql.format(catalog=args.catalog)}) s
             ) WHERE rn = 1
         """
-        spark.sql(f"CREATE OR REPLACE TEMP VIEW stage_{table} AS {deduped}")
+        df = spark.sql(deduped).drop("rn")
+        df.createOrReplaceTempView(f"stage_{table}")
+        target = f"{args.catalog}.silver.{table}"
+        if not spark.catalog.tableExists(target):
+            df.write.format("delta").saveAsTable(target)
+            print(f"created {target}")
+            continue
         on_clause = " AND ".join(f"t.{k} = s.{k}" for k in keys)
         spark.sql(
             f"""
-            MERGE INTO {args.catalog}.silver.{table} t
+            MERGE INTO {target} t
             USING stage_{table} s
             ON {on_clause}
             WHEN MATCHED AND s._ingest_ts > t._ingest_ts THEN UPDATE SET *
             WHEN NOT MATCHED THEN INSERT *
             """
         )
-        print(f"merged {args.catalog}.silver.{table}")
-
-    spark.stop()
+        print(f"merged {target}")
 
 
 if __name__ == "__main__":

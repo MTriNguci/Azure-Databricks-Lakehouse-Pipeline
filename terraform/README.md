@@ -11,8 +11,10 @@ matches them exactly (`terraform plan` → `No changes`).
   access, shared key disabled)
 - Container `lake`
 - RBAC on the lake account:
-  - `Storage Blob Data Contributor` for the Unity Catalog access connector
-    `unity-catalog-access-connector` (principal `18bf8333-25a9-436a-a45a-29f2fd21568e`)
+  - `Storage Blob Data Contributor` for the old southeastasia workspace access connector
+    (principal `18bf8333-25a9-436a-a45a-29f2fd21568e`; workspace was deleted, grant is historical)
+  - `Storage Blob Data Contributor` for the active eastus workspace access connector
+    `unity-catalog-access-connector` in `myMRG` (principal `c967fb48-087b-4e41-a60a-4280eb33d8e3`)
   - `Storage Blob Data Contributor` for the project user (object `82860b1f-1f23-4a93-af1b-554c606d2812`)
 - Subscription budgets `ecommerce-monthly-5`, `ecommerce-monthly-10`, `ecommerce-monthly-15`
   (monthly; actual + forecasted 100% alerts to the project email)
@@ -21,8 +23,8 @@ matches them exactly (`terraform plan` → `No changes`).
 
 | Object | Why | How it is referenced |
 |---|---|---|
-| Databricks workspace `myDatabricksWS` in `myAzFreeResource` | Created through the Azure portal; recreating it would rebuild the managed RG and Unity Catalog wiring | `data.azurerm_databricks_workspace.this` (read-only) |
-| Managed RG `myAzMRG` and everything in it (`unity-catalog-access-connector`, `workers-vnet`, NAT gateway, managed storage) | Owned by Azure Databricks; deleting the workspace removes it | access connector only via `access_connector_principal_id` variable |
+| Databricks workspace `myDatabrickWS-eUS` in `myDatabrickRG` (eastus) | Created through the Azure portal; recreating it would rebuild the managed RG and Unity Catalog wiring | `data.azurerm_databricks_workspace.this` (read-only) |
+| Managed RG `myMRG` and everything in it (`unity-catalog-access-connector`, `workers-vnet`, managed storage) | Owned by Azure Databricks; deleting the workspace removes it | access connector only via `access_connector_eastus_principal_id` / `access_connector_principal_id` variables |
 | Unity Catalog objects (`ecommerce` catalog, `bronze/silver/gold/ops`, external location, storage credential) | Managed with Databricks CLI (`dev` profile) / bundles | n/a |
 
 ## Remote state
@@ -67,6 +69,7 @@ terraform import -input=false azurerm_storage_account.lake /subscriptions/ae5598
 terraform import -input=false azurerm_storage_container.lake https://stecommercelake29p4zd.blob.core.windows.net/lake
 terraform import -input=false azurerm_role_assignment.uc_lake /subscriptions/ae5598ce-e6ce-4210-bbe6-aa6b86213509/resourceGroups/rg-ecommerce-lakehouse/providers/Microsoft.Storage/storageAccounts/stecommercelake29p4zd/providers/Microsoft.Authorization/roleAssignments/e7d12be4-6908-46b2-bcb7-0f2e85e36938
 terraform import -input=false azurerm_role_assignment.user_lake /subscriptions/ae5598ce-e6ce-4210-bbe6-aa6b86213509/resourceGroups/rg-ecommerce-lakehouse/providers/Microsoft.Storage/storageAccounts/stecommercelake29p4zd/providers/Microsoft.Authorization/roleAssignments/5034f708-6590-4d1e-87d6-d4c506dc8cb1
+terraform import -input=false azurerm_role_assignment.uc_lake_eus /subscriptions/ae5598ce-e6ce-4210-bbe6-aa6b86213509/resourceGroups/rg-ecommerce-lakehouse/providers/Microsoft.Storage/storageAccounts/stecommercelake29p4zd/providers/Microsoft.Authorization/roleAssignments/b0a24f3a-e9fd-497b-b700-bf7669741e12
 terraform import -input=false 'azurerm_consumption_budget_subscription.monthly[\"ecommerce-monthly-5\"]'  /subscriptions/ae5598ce-e6ce-4210-bbe6-aa6b86213509/providers/Microsoft.Consumption/budgets/ecommerce-monthly-5
 terraform import -input=false 'azurerm_consumption_budget_subscription.monthly[\"ecommerce-monthly-10\"]' /subscriptions/ae5598ce-e6ce-4210-bbe6-aa6b86213509/providers/Microsoft.Consumption/budgets/ecommerce-monthly-10
 terraform import -input=false 'azurerm_consumption_budget_subscription.monthly[\"ecommerce-monthly-15\"]' /subscriptions/ae5598ce-e6ce-4210-bbe6-aa6b86213509/providers/Microsoft.Consumption/budgets/ecommerce-monthly-15

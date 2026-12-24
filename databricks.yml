@@ -15,14 +15,14 @@ variables:
   catalog:
     default: ecommerce
   raw_base:
-    default: abfss://lake@stecommercelake29p4zd.dfs.core.windows.net/raw
+    default: /Volumes/ecommerce/bronze/raw
   checkpoint_base:
-    default: abfss://lake@stecommercelake29p4zd.dfs.core.windows.net/checkpoints
+    default: /Volumes/ecommerce/bronze/checkpoints
   alert_email:
     default: mtringuyen2112@gmail.com
 
 workspace:
-  host: https://adb-7405617341794777.17.azuredatabricks.net
+  host: https://adb-7405609714605191.11.azuredatabricks.net
 
 targets:
   dev:
