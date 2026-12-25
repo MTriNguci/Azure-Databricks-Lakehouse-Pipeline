@@ -25,3 +25,10 @@ crash.log
 .vscode/*.local.json
 .DS_Store
 Thumbs.db
+
+# local secrets (never committed)
+.local/
+.terraform/event_producer.zip
+
+# local Spark test warehouse
+spark-warehouse/

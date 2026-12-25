@@ -20,6 +20,8 @@ variables:
     default: /Volumes/ecommerce/bronze/checkpoints
   alert_email:
     default: mtringuyen2112@gmail.com
+  secret_scope:
+    default: ecommerce
 
 workspace:
   host: https://adb-7405609714605191.11.azuredatabricks.net

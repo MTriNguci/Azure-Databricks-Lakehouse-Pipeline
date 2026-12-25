@@ -208,6 +208,46 @@
     a{color:#0645ad} .chip{background:#fff; border-color:#bbb; color:#333}
     .arch,.lane,.blk,.ctrl{-webkit-print-color-adjust:exact; print-color-adjust:exact}
   }
+
+    /* Icon architecture — reference-style step diagram */
+    .iconarch { background:#0b1220; border:1px solid #24324a; border-radius:18px; padding:20px; margin:18px 0 10px; }
+    .ia-step { display:inline-flex; align-items:center; justify-content:center; min-width:18px; height:18px; padding:0 4px; margin-right:4px; border-radius:999px; background:#0b1220; border:1px solid #38bdf8; color:#7dd3fc; font-size:.62rem; font-weight:800; vertical-align:middle; }
+    .ia-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+    .ia-head h3 { margin:0; font-size:1.05rem; }
+    .ia-outer { display:flex; flex-direction:column; gap:8px; }
+    .ia-row { display:flex; align-items:stretch; gap:10px; flex-wrap:wrap; }
+    .ia-card { position:relative; flex:1 1 190px; min-width:180px; background:#0f1b31; border:1px solid #2d425f; border-radius:14px; padding:11px 12px; display:flex; gap:10px; align-items:flex-start; }
+    .ia-card b { display:block; font-size:.84rem; color:#e2e8f0; line-height:1.3; }
+    .ia-card small { display:block; color:#94a3b8; font-size:.72rem; line-height:1.4; margin-top:2px; }
+    .ia-ico { width:38px; height:38px; flex:0 0 38px; filter:drop-shadow(0 4px 10px rgba(0,0,0,.35)); }
+    .ia-sprite { position:absolute; width:0; height:0; overflow:hidden; }
+    .ia-arrow { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; color:#7dd3fc; font-size:.68rem; font-weight:700; min-width:64px; text-align:center; line-height:1.15; }
+    .ia-arrow:before { content:""; display:block; width:40px; height:2px; background:linear-gradient(90deg,#334155,#38bdf8); }
+    .ia-arrow span { background:#0b1220; border:1px solid #38bdf8; color:#7dd3fc; border-radius:999px; padding:1px 7px; font-size:.66rem; letter-spacing:.02em; }
+    .ia-arrow.down { flex-direction:row; min-width:0; margin-left:48px; justify-content:flex-start; }
+    .ia-arrow.down:before { width:2px; height:18px; background:linear-gradient(180deg,#334155,#38bdf8); }
+    .ia-cloud { position:relative; border:2px solid #334155; border-radius:16px; padding:22px 14px 14px; background:linear-gradient(180deg,#0c1628,#0b1220); display:flex; flex-direction:column; gap:10px; }
+    .ia-cloud-label { position:absolute; top:-11px; left:16px; background:#0b1220; border:1px solid #334155; border-radius:999px; padding:2px 10px; font-size:.66rem; letter-spacing:.09em; text-transform:uppercase; color:#93c5fd; }
+    .ia-db-box { flex:1; background:#0e1a2f; border:1px solid #4c1d95; border-radius:15px; padding:12px; }
+    .ia-db-head { display:flex; align-items:center; gap:9px; font-size:.84rem; font-weight:700; color:#e9d5ff; }
+    .ia-db-head .ia-ico { width:30px; height:30px; flex:0 0 30px; }
+    .ia-job { margin-top:9px; padding:9px; border:1px solid #334155; border-radius:12px; background:#0b1426; }
+    .ia-job-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:.80rem; color:#f1f5f9; }
+    .ia-job-head .ia-ico { width:26px; height:26px; flex:0 0 26px; }
+    .ia-job-head em { color:#94a3b8; font-style:normal; font-weight:400; font-size:.72rem; }
+    .ia-task-row { display:flex; gap:7px; flex-wrap:wrap; margin-top:8px; }
+    .ia-task { flex:1 1 128px; background:#101e36; border:1px solid #2b4160; border-radius:10px; padding:7px 8px; display:flex; gap:7px; align-items:flex-start; }
+    .ia-task .ia-ico { width:24px; height:24px; flex:0 0 24px; }
+    .ia-task b { font-size:.74rem; color:#e2e8f0; display:block; }
+    .ia-task small { font-size:.64rem; color:#94a3b8; display:block; line-height:1.3; margin-top:1px; }
+    .ia-meta { margin-top:8px; font-size:.68rem; color:#94a3b8; line-height:1.45; }
+    .ia-ops { display:grid; grid-template-columns:1.2fr 1fr 1fr 1fr; gap:9px; }
+    .ia-ops .ia-card { flex:none; min-width:0; }
+    .ia-note { margin:8px 0 0; font-size:.72rem; color:#94a3b8; line-height:1.45; }
+    .ia-caption { margin-top:10px; font-size:.74rem; color:#94a3b8; border-top:1px solid #24324a; padding-top:9px; }
+    @media (max-width: 900px) { .ia-ops { grid-template-columns:1fr 1fr; } }
+    @media (max-width: 620px) { .ia-ops { grid-template-columns:1fr; } .ia-arrow { min-width:44px; } }
+
 </style>
 </head>
 <body>
@@ -294,11 +334,12 @@
     <ul>
       <li><b>Storage</b> — ADLS Gen2 containers for <code>raw/</code>, <code>checkpoints/</code>,
         <code>bronze/</code>, <code>silver/</code>, <code>gold/</code>, <code>quarantine/</code>.</li>
-      <li><b>Batch path</b> — Olist CSVs uploaded to <code>raw/olist/ingest_date=…/</code> with
-        <code>azcopy</code>; a Databricks task turns them into Delta Bronze tables.</li>
-      <li><b>Near-real-time path</b> — a Python generator writes JSONL files to
-        <code>raw/events/</code>; <b>Auto Loader</b> picks them up incrementally. No always-on event
-        bus (Event Hubs is a demo-day option only).</li>
+      <li><b>Batch path</b> — <code>ingest/sql_snapshot_loader.py</code> splits the Olist CSVs into
+        simulated daily snapshots in <b>Azure SQL Database</b> (<code>sqldb-ecommerce</code>, schema
+        <code>src</code>, <code>ingest_date</code>); Databricks reads the latest snapshot over JDBC into Bronze.</li>
+      <li><b>Streaming path</b> — <code>ingest/eventhub_producer.py</code> sends dummy events to
+        <b>Azure Event Hubs</b>; Databricks reads the hub with Spark Structured Streaming
+        (<code>trigger(availableNow=True)</code>) into <code>bronze.events_raw</code>.</li>
       <li><b>Processing</b> — Databricks Workflows run Bronze → Silver → Gold on one small job cluster,
         with Delta <code>MERGE</code>, data-quality gates and the same contract checks.</li>
       <li><b>Governance</b> — Unity Catalog catalog <code>ecommerce</code> with schemas
@@ -419,135 +460,246 @@
   <!-- 4 -->
   <section id="architecture">
     <h2><span class="secnum">04</span> Architecture</h2>
-    <p class="sec-sub">Current implementation: every lane names the actual service or component in use
-      (as built on 24 Dec 2026). The control plane schedules, provisions, observes and ships — it carries no data.</p>
+    <p class="sec-sub">Current implementation (25 Dec 2026): local Olist CSVs are snapshotted day by day into
+      Azure SQL Database and dummy events arrive through Azure Event Hubs; one Databricks job ingests both with
+      JDBC and Spark Structured Streaming, then runs Silver and Gold with the PySpark DataFrame API.</p>
 
-    <figure class="arch">
-      <div class="arch-head">
-        <h3>Current implementation — services in use (24 Dec 2026)</h3>
-        <span class="muted">Colour = stage · arrow = data flow · dashed = not used yet</span>
+    <figure class="iconarch" id="current-architecture">
+      <svg class="ia-sprite" aria-hidden="true" focusable="false">
+        <symbol id="i-csv" viewBox="0 0 48 48">
+          <path d="M10 5h20l9 9v27a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" fill="#f8fafc"/>
+          <path d="M30 5v9h9Z" fill="#bbf7d0"/>
+          <rect x="15" y="21" width="18" height="3" rx="1.5" fill="#16a34a"/>
+          <rect x="15" y="28" width="18" height="3" rx="1.5" fill="#16a34a"/>
+          <rect x="15" y="35" width="11" height="3" rx="1.5" fill="#16a34a"/>
+          <circle cx="33" cy="38" r="3" fill="#22c55e"/>
+        </symbol>
+        <symbol id="i-python" viewBox="0 0 48 48">
+          <rect x="8" y="8" width="16" height="18" rx="8" fill="#3776ab"/>
+          <rect x="24" y="22" width="16" height="18" rx="8" fill="#ffd43b"/>
+          <circle cx="15" cy="14" r="2" fill="#fff"/>
+          <circle cx="33" cy="34" r="2" fill="#1e293b"/>
+          <rect x="18" y="9" width="4" height="8" rx="2" fill="#3776ab"/>
+          <rect x="26" y="31" width="4" height="8" rx="2" fill="#ffd43b"/>
+        </symbol>
+        <symbol id="i-sql" viewBox="0 0 48 48">
+          <ellipse cx="24" cy="11" rx="15" ry="6" fill="#50b7f5"/>
+          <path d="M9 11v9c0 3.3 6.7 6 15 6s15-2.7 15-6v-9Z" fill="#0078d4"/>
+          <ellipse cx="24" cy="20" rx="15" ry="6" fill="#7cc7ff"/>
+          <path d="M9 20v9c0 3.3 6.7 6 15 6s15-2.7 15-6v-9Z" fill="#0078d4"/>
+          <ellipse cx="24" cy="29" rx="15" ry="6" fill="#7cc7ff"/>
+          <path d="M9 29v9c0 3.3 6.7 6 15 6s15-2.7 15-6v-9Z" fill="#005a9e"/>
+          <ellipse cx="24" cy="38" rx="15" ry="6" fill="#50b7f5"/>
+        </symbol>
+        <symbol id="i-eventhubs" viewBox="0 0 48 48">
+          <circle cx="24" cy="24" r="18" fill="#0ea5e9"/>
+          <circle cx="24" cy="24" r="5" fill="#e0f2fe"/>
+          <path d="M24 6a18 18 0 0 1 15.6 9M24 42a18 18 0 0 1-15.6-9" fill="none" stroke="#bae6fd" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M8 24h7M33 24h7M24 8v7M24 33v7" stroke="#e0f2fe" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="38" cy="12" r="2.5" fill="#7dd3fc"/>
+          <circle cx="10" cy="36" r="2.5" fill="#7dd3fc"/>
+        </symbol>
+        <symbol id="i-databricks" viewBox="0 0 48 48">
+          <path d="M24 5 43 15 24 25 5 15Z" fill="#ff5f46"/>
+          <path d="M24 15 43 25 24 35 5 25Z" fill="#ff8a3d"/>
+          <path d="M24 25 43 35 24 45 5 35Z" fill="#ffb020"/>
+          <path d="m8 17 16 8 16-8M8 27l16 8 16-8" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="1.5"/>
+        </symbol>
+        <symbol id="i-spark" viewBox="0 0 48 48">
+          <circle cx="24" cy="24" r="19" fill="#ff6b35"/>
+          <path d="M24 7c3 6 10 8 10 16 0 6-4 11-10 13-6-2-10-7-10-13 0-4 2-7 5-8 0 3 1 5 3 6 1-5 1-10 2-14Z" fill="#fde68a"/>
+          <circle cx="24" cy="29" r="4" fill="#fff7ed"/>
+        </symbol>
+        <symbol id="i-delta" viewBox="0 0 48 48">
+          <path d="M24 5 43 40H5Z" fill="#0f9d58"/>
+          <path d="M24 16 34 35H14Z" fill="#34d399"/>
+          <path d="M24 24 29 35H19Z" fill="#ecfdf5"/>
+        </symbol>
+        <symbol id="i-uc" viewBox="0 0 48 48">
+          <path d="M24 4 41 11v12c0 10-7 17-17 21C14 40 7 33 7 23V11Z" fill="#7c3aed"/>
+          <path d="M24 9 36 14v9c0 7-5 13-12 16-7-3-12-9-12-16v-9Z" fill="#a78bfa"/>
+          <path d="M17 18h14M17 23h14M17 28h9" stroke="#f5f3ff" stroke-width="2.4" stroke-linecap="round"/>
+        </symbol>
+        <symbol id="i-adls" viewBox="0 0 48 48">
+          <path d="M13 37h24a8 8 0 0 0 1-15.9A12 12 0 0 0 15 17a10 10 0 0 0-2 20Z" fill="#2563eb"/>
+          <path d="M18 25h17v4H18zM22 31h13v4H22z" fill="#bfdbfe"/>
+          <circle cx="36" cy="35" r="5" fill="#60a5fa"/>
+        </symbol>
+        <symbol id="i-workflow" viewBox="0 0 48 48">
+          <circle cx="12" cy="12" r="6" fill="#14b8a6"/>
+          <circle cx="36" cy="18" r="6" fill="#2dd4bf"/>
+          <circle cx="24" cy="38" r="6" fill="#0d9488"/>
+          <path d="M17 15 29 18M15 17l6 15M31 23l-4 10" stroke="#99f6e4" stroke-width="2.4" stroke-linecap="round"/>
+        </symbol>
+        <symbol id="i-jdbc" viewBox="0 0 48 48">
+          <rect x="5" y="14" width="16" height="20" rx="4" fill="#2563eb"/>
+          <rect x="27" y="14" width="16" height="20" rx="4" fill="#60a5fa"/>
+          <path d="M21 24h6M33 24h10" stroke="#bfdbfe" stroke-width="3" stroke-linecap="round"/>
+          <path d="m14 21v6M10 24h8M35 21v6M31 24h8" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/>
+        </symbol>
+        <symbol id="i-stream" viewBox="0 0 48 48">
+          <path d="M6 16c6-6 12 6 18 0s12-6 18 0M6 25c6-6 12 6 18 0s12-6 18 0M6 34c6-6 12 6 18 0s12-6 18 0" fill="none" stroke="#06b6d4" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="40" cy="11" r="4" fill="#67e8f9"/>
+        </symbol>
+        <symbol id="i-wrench" viewBox="0 0 48 48">
+          <circle cx="24" cy="24" r="19" fill="#f59e0b"/>
+          <path d="M18 33 31 20a5 5 0 1 0-7-7L11 26l4 7Z" fill="#fffbeb"/>
+          <circle cx="28" cy="20" r="2.2" fill="#b45309"/>
+        </symbol>
+        <symbol id="i-audit" viewBox="0 0 48 48">
+          <circle cx="21" cy="21" r="12" fill="#ec4899"/>
+          <circle cx="21" cy="21" r="7" fill="#fdf2f8"/>
+          <path d="m30 30 11 11" stroke="#f472b6" stroke-width="5" stroke-linecap="round"/>
+          <path d="m17 21 3 3 6-7" fill="none" stroke="#be185d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </symbol>
+        <symbol id="i-terraform" viewBox="0 0 48 48">
+          <path d="M7 12 18 6v12L7 24Z" fill="#844fba"/>
+          <path d="M19 25 30 19v12L19 37Z" fill="#7c3aed"/>
+          <path d="M31 12 42 6v12l-11 6Z" fill="#a78bfa"/>
+          <path d="M19 6 30 12 19 18 8 12Z" fill="#c4b5fd"/>
+          <path d="M31 29 42 23v12l-11 6Z" fill="#6d28d9"/>
+        </symbol>
+        <symbol id="i-cost" viewBox="0 0 48 48">
+          <rect x="6" y="9" width="36" height="30" rx="6" fill="#059669"/>
+          <path d="M12 31l7-8 6 5 10-12" fill="none" stroke="#d1fae5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="35" cy="16" r="3" fill="#a7f3d0"/>
+        </symbol>
+        <symbol id="i-secret" viewBox="0 0 48 48">
+          <rect x="10" y="21" width="28" height="21" rx="6" fill="#fbbf24"/>
+          <path d="M17 21v-5a7 7 0 0 1 14 0v5" fill="none" stroke="#fde68a" stroke-width="4"/>
+          <circle cx="24" cy="31" r="3" fill="#78350f"/>
+          <path d="M24 33v5" stroke="#78350f" stroke-width="3" stroke-linecap="round"/>
+        </symbol>
+        <symbol id="i-github" viewBox="0 0 48 48">
+          <circle cx="24" cy="24" r="19" fill="#cbd5e1"/>
+          <path d="M24 10a14 14 0 0 0-4.4 27.3c.7.1 1-.3 1-.7v-2.5c-3.9.8-4.8-1.9-4.8-1.9-.6-1.6-1.6-2-1.6-2-1.3-.9.1-.9.1-.9 1.4.1 2.2 1.5 2.2 1.5 1.3 2.2 3.4 1.6 4.2 1.2.1-.9.5-1.6.9-2-3.1-.4-6.4-1.6-6.4-7a5.5 5.5 0 0 1 1.5-3.8 5.1 5.1 0 0 1 .1-3.7s1.2-.4 3.8 1.4a13 13 0 0 1 6.9 0c2.6-1.8 3.8-1.4 3.8-1.4a5.1 5.1 0 0 1 .1 3.7 5.5 5.5 0 0 1 1.5 3.8c0 5.4-3.3 6.6-6.4 7 .5.4.9 1.3.9 2.7v4c0 .4.3.8 1 .7A14 14 0 0 0 24 10Z" fill="#0f172a"/>
+        </symbol>
+      </svg>
+
+      <div class="ia-head">
+        <h3>Current architecture — Azure SQL + Event Hubs → one Databricks ETL pipeline</h3>
+        <span class="muted">As built 25 Dec 2026 · each step has its own service icon · arrows show data flow</span>
       </div>
 
-      <div class="arch-grid">
-        <div class="arch-col">
-          <div class="lane lane-src">
-            <div class="lane-head"><span class="lane-no">1</span><span class="lane-name">Sources</span><span class="lane-tag">local files</span></div>
-            <div class="lane-body">
-              <div class="blk"><b>Olist CSVs</b><small>Kaggle dataset · 9 files in <code>data/raw</code></small></div>
-              <div class="blk"><b>Python event generator</b><small><code>ingest/event_generator.py</code> · JSONL</small></div>
-              <div class="blk ghost"><b>Future: Azure SQL / Event Hubs</b><small>not part of the current build</small></div>
+      <div class="ia-outer">
+        <div class="ia-row">
+          <div class="ia-card">
+            <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="Olist CSV files"><use href="#i-csv"></use></svg>
+            <div><span class="ia-step">1</span><b>Olist CSVs (local)</b><small>Kaggle Olist · <code>data/raw</code> · coherent simulation subset loaded into Azure SQL</small></div>
+          </div>
+          <div class="ia-arrow"><span>1</span>partition by order day</div>
+          <div class="ia-card">
+            <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="Python snapshot loader"><use href="#i-python"></use></svg>
+            <div><span class="ia-step">2</span><b>Snapshot loader (Python)</b><small><code>ingest/sql_snapshot_loader.py</code> · pyodbc fast_executemany · dates 2026-12-23…25</small></div>
+          </div>
+          <div class="ia-card">
+            <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="Dummy event producer"><use href="#i-python"></use></svg>
+            <div><span class="ia-step">3</span><b>Event producer (local)</b><small><code>ingest/eventhub_producer.py</code> · random JSON events; Azure Function not deployed (Y1/F1 quota 0)</small></div>
+          </div>
+        </div>
+
+        <div class="ia-row">
+          <div class="ia-arrow down"><span>2</span>daily snapshots (schema <code>src</code>)</div>
+          <div class="ia-arrow down"><span>3</span>dummy stream events</div>
+        </div>
+
+        <div class="ia-cloud">
+          <span class="ia-cloud-label">Microsoft Azure</span>
+
+          <div class="ia-row">
+            <div class="ia-card">
+              <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="Azure SQL Database"><use href="#i-sql"></use></svg>
+              <div><span class="ia-step">4</span><b>Azure SQL Database</b><small><code>sqldb-ecommerce</code> · <code>sql-ecom-src-m7k2</code> · centralus · Basic 5 DTU · <code>src.orders/order_items/customers/products/payments</code> + <code>ingest_date</code> + <code>src.ingest_manifest</code></small></div>
+            </div>
+            <div class="ia-card">
+              <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="Azure Event Hubs"><use href="#i-eventhubs"></use></svg>
+              <div><span class="ia-step">5</span><b>Azure Event Hubs</b><small><code>evh-ecom-src-m7k2</code> · Basic 1 TU · hub <code>events</code> · 2 partitions · consumer group <code>$Default</code> · 1-day retention</small></div>
             </div>
           </div>
 
-          <div class="flow" aria-hidden="true"></div>
+          <div class="ia-row">
+            <div class="ia-arrow down"><span>4</span>JDBC <code>spark.read.format("jdbc")</code> · latest snapshot ≤ run date</div>
+            <div class="ia-arrow down"><span>5</span>Event Hubs <code>readStream</code> · <code>trigger(availableNow=True)</code></div>
+          </div>
 
-          <div class="lane lane-ing">
-            <div class="lane-head"><span class="lane-no">2</span><span class="lane-name">Ingest &amp; landing</span><span class="lane-tag">Azure CLI · AAD</span></div>
-            <div class="lane-body">
-              <div class="blk"><b>Azure CLI upload</b><small><code>az storage fs file upload --auth-mode login</code> → <code>raw/olist/ingest_date=…</code></small></div>
-              <div class="blk"><b>Event files</b><small>generator → <code>raw/events/YYYY/MM/DD/</code></small></div>
+          <div class="ia-db-box">
+            <div class="ia-db-head">
+              <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="Databricks"><use href="#i-databricks"></use></svg>
+              <span>Azure Databricks · workspace <code>myDatabrickWS-eUS</code> (eastus, Premium)</span>
+            </div>
+            <div class="ia-job">
+              <div class="ia-job-head">
+                <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="Databricks Workflows"><use href="#i-workflow"></use></svg>
+                <b>Databricks Workflows · one job <code>ecommerce_etl</code></b>
+                <em>02:00 UTC daily · 6 tasks · failure email · old 3 jobs removed</em>
+              </div>
+              <div class="ia-task-row">
+                <div class="ia-task">
+                  <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="JDBC ingestion"><use href="#i-jdbc"></use></svg>
+                  <div><span class="ia-step">6</span><b><code>ingest_sql</code></b><small>JDBC → <code>bronze.*_raw</code> · partition overwrite by <code>ingest_date</code> · Maven mssql-jdbc</small></div>
+                </div>
+                <div class="ia-task">
+                  <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="Event Hubs ingestion"><use href="#i-stream"></use></svg>
+                  <div><span class="ia-step">7</span><b><code>ingest_stream</code></b><small>Event Hubs stream → parse JSON → <code>bronze.events_raw</code> · checkpoint in UC volume</small></div>
+                </div>
+                <div class="ia-task">
+                  <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="Spark transforms"><use href="#i-spark"></use></svg>
+                  <div><span class="ia-step">8</span><b><code>silver_build</code></b><small>PySpark DataFrame transforms · window dedupe · DeltaTable MERGE → <code>silver.*</code></small></div>
+                </div>
+                <div class="ia-task">
+                  <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="Delta aggregation"><use href="#i-delta"></use></svg>
+                  <div><span class="ia-step">9</span><b><code>gold_build</code></b><small>DataFrame joins + aggregate → <code>gold.fct_orders</code>, <code>gold.agg_sales_daily</code></small></div>
+                </div>
+                <div class="ia-task">
+                  <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="Maintenance"><use href="#i-wrench"></use></svg>
+                  <div><span class="ia-step">10</span><b><code>maintenance</code></b><small>weekly Sunday gate · DeltaTable optimize + vacuum; skipped early other days</small></div>
+                </div>
+                <div class="ia-task">
+                  <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="Drift audit"><use href="#i-audit"></use></svg>
+                  <div><span class="ia-step">11</span><b><code>drift_audit</code></b><small>weekly gate · <code>information_schema.columns</code> DataFrame vs contracts → <code>ops.schema_drift_events</code></small></div>
+                </div>
+              </div>
+              <div class="ia-meta">
+                Task DAG: <b>ingest_sql</b> + <b>ingest_stream</b> → <b>silver</b> → <b>gold</b> → <b>maintenance</b> → <b>drift_audit</b>.
+                Single-node job cluster <code>Standard_D4ds_v6</code> · DBR 15.4 LTS · <code>SINGLE_USER</code> · PySpark DataFrame API, no <code>spark.sql()</code> in pipeline code.
+              </div>
             </div>
           </div>
 
-          <div class="flow" aria-hidden="true"></div>
-
-          <div class="lane lane-raw">
-            <div class="lane-head"><span class="lane-no">3</span><span class="lane-name">ADLS Gen2</span><span class="lane-tag">storage account <code>stecommercelake29p4zd</code></span></div>
-            <div class="lane-body">
-              <div class="blk"><b>container <code>lake</code></b><small><code>raw/</code>, <code>checkpoints/</code>, <code>unity_catalog/</code>; HNS on, LRS, shared key off</small></div>
-              <div class="blk"><b>RBAC</b><small>myMRG access connector → Storage Blob Data Contributor</small></div>
-              <div class="blk"><b>UC volumes</b><small><code>/Volumes/ecommerce/bronze/raw</code> · <code>…/checkpoints</code></small></div>
+          <div class="ia-row">
+            <div class="ia-card">
+              <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="ADLS Gen2"><use href="#i-adls"></use></svg>
+              <div><span class="ia-step">12</span><b>ADLS Gen2 lake</b><small><code>stecommercelake29p4zd</code> / container <code>lake</code> · Unity Catalog managed Delta tables + checkpoints <code>/Volumes/ecommerce/bronze/checkpoints/eventhub_events</code></small></div>
             </div>
-          </div>
-
-          <div class="flow" aria-hidden="true"></div>
-
-          <div class="lane lane-brz">
-            <div class="lane-head"><span class="lane-no">4</span><span class="lane-name">Orchestration</span><span class="lane-tag">Databricks Workflows</span></div>
-            <div class="lane-body">
-              <div class="blk"><b><code>ecommerce_daily</code></b><small>02:00 UTC · <code>bronze → silver → gold</code></small></div>
-              <div class="blk"><b><code>ecommerce_maintenance</code></b><small>Sun 03:00 UTC · OPTIMIZE/VACUUM → drift audit</small></div>
-              <div class="blk"><b><code>ecommerce_stream_demo</code></b><small>on demand · Auto Loader events</small></div>
-              <div class="blk"><b>Job cluster</b><small><code>Standard_D4ds_v6</code> · single node · eastus · <code>SINGLE_USER</code></small></div>
-            </div>
-          </div>
-
-          <div class="flow" aria-hidden="true"></div>
-
-          <div class="lane lane-slv">
-            <div class="lane-head"><span class="lane-no">5</span><span class="lane-name">Transform</span><span class="lane-tag">Databricks Runtime 15.4 LTS · PySpark</span></div>
-            <div class="lane-body">
-              <div class="blk"><b><code>src/bronze_ingest.py</code></b><small>contract header check · CSV read · Auto Loader (events) · Delta write</small></div>
-              <div class="blk"><b><code>src/silver_build.py</code></b><small>cast · dedupe · create table if missing · MERGE upsert</small></div>
-              <div class="blk"><b><code>src/gold_build.py</code></b><small><code>fct_orders</code> · <code>agg_sales_daily</code></small></div>
-            </div>
-          </div>
-
-          <div class="flow" aria-hidden="true"></div>
-
-          <div class="lane lane-gld">
-            <div class="lane-head"><span class="lane-no">6</span><span class="lane-name">Delta Lakehouse</span><span class="lane-tag">Delta Lake · managed tables</span></div>
-            <div class="lane-body">
-              <div class="blk"><b>catalog <code>ecommerce</code></b><small>schemas <code>bronze</code> · <code>silver</code> · <code>gold</code> · <code>ops</code></small></div>
-              <div class="blk"><b>6 bronze · 6 silver · 2 gold</b><small><code>*_raw</code> · conformed tables · <code>fct_orders</code> / <code>agg_sales_daily</code></small></div>
-              <div class="blk"><b>Storage root</b><small><code>abfss://lake@…/unity_catalog/eastus/ecommerce</code></small></div>
-            </div>
-          </div>
-
-          <div class="flow" aria-hidden="true"></div>
-
-          <div class="lane lane-cat">
-            <div class="lane-head"><span class="lane-no">7</span><span class="lane-name">Governance</span><span class="lane-tag">Unity Catalog</span></div>
-            <div class="lane-body">
-              <div class="blk"><b>Metastore</b><small><code>metastore_azure_eastus</code> · region eastus</small></div>
-              <div class="blk"><b>External location</b><small><code>ecommerce_lake</code> → credential <code>ecommerce_lake</code></small></div>
-              <div class="blk"><b>Access connector</b><small><code>unity-catalog-access-connector</code> in <code>myMRG</code></small></div>
-              <div class="blk"><b>Lineage &amp; grants</b><small>table/column lineage · schemas owned by workspace admin</small></div>
+            <div class="ia-card">
+              <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="Unity Catalog"><use href="#i-uc"></use></svg>
+              <div><span class="ia-step">13</span><b>Unity Catalog</b><small>metastore <code>metastore_azure_eastus</code> · catalog <code>ecommerce</code> · schemas <code>bronze/silver/gold/ops</code> · external location <code>ecommerce_lake</code> · lineage + grants</small></div>
             </div>
           </div>
         </div>
 
-        <div class="ctrl" aria-label="Control plane">
-          <h4>CONTROL PLANE</h4>
-          <p>Starts the work, provisions infrastructure, watches the budget, and alerts when something breaks.</p>
-
-          <div class="grp">
-            <span>Schedule</span>
-            <div class="blk c-sch"><b>Databricks Workflows</b><small>ecommerce_daily 02:00 UTC · maintenance Sun 03:00 UTC</small></div>
-            <div class="blk c-wf"><b>Task dependencies</b><small>bronze → silver → gold · failure email</small></div>
+        <div class="ia-row ia-ops">
+          <div class="ia-card">
+            <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="Terraform"><use href="#i-terraform"></use></svg>
+            <div><span class="ia-step">14</span><b>Terraform</b><small>provisions <code>rg-ecommerce-sources</code>, Azure SQL (centralus), Event Hubs (eastus), lake RBAC + 3 budgets; remote state in <code>rg-tfstate</code></small></div>
           </div>
-
-          <div class="grp">
-            <span>Infrastructure &amp; ship</span>
-            <div class="blk c-ci"><b>Terraform</b><small>RG · lake · container · storage RBAC · 3 budgets · remote state in <code>rg-tfstate</code></small></div>
-            <div class="blk c-ci"><b>Azure CLI / Entra</b><small>bootstrap + guest identity + account/workspace access</small></div>
-            <div class="blk c-ci"><b>GitHub Actions + Bundles</b><small>planned — CI/CD pending GitHub login</small></div>
+          <div class="ia-card">
+            <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="Databricks secrets"><use href="#i-secret"></use></svg>
+            <div><span class="ia-step">15</span><b>Secret scope <code>ecommerce</code></b><small>SQL URL/user/password + Event Hubs connection string / <code>$Default</code> consumer group; never committed</small></div>
           </div>
-
-          <div class="grp" style="margin-bottom:0">
-            <span>Observe &amp; cost</span>
-            <div class="blk c-msg"><b>Job notifications</b><small>email on failure</small></div>
-            <div class="blk c-cost"><b>Azure Cost Management</b><small>budgets <code>ecommerce-monthly-5/10/15</code></small></div>
+          <div class="ia-card">
+            <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="Azure Cost Management"><use href="#i-cost"></use></svg>
+            <div><span class="ia-step">16</span><b>Azure Cost Management</b><small>budgets <code>ecommerce-monthly-5/10/15</code> with actual + forecast alerts; no always-on Databricks compute</small></div>
           </div>
-
-          <p class="small" style="margin:10px 0 0; color:#5eead4">No always-on compute: job clusters terminate after each run.</p>
+          <div class="ia-card">
+            <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="GitHub Actions"><use href="#i-github"></use></svg>
+            <div><span class="ia-step">17</span><b>GitHub Actions + Bundles</b><small>bundle validate/deploy works with profile <code>eus</code>; GitHub Actions remains planned pending GitHub login</small></div>
+          </div>
         </div>
       </div>
 
-      <div class="arch-legend">
-        <span><i class="sw" style="background:#818cf8"></i>sources</span>
-        <span><i class="sw" style="background:#22d3ee"></i>ingest / landing</span>
-        <span><i class="sw" style="background:#94a3b8"></i>ADLS Gen2</span>
-        <span><i class="sw" style="background:#fb923c"></i>orchestration</span>
-        <span><i class="sw" style="background:#cbd5e1"></i>transform</span>
-        <span><i class="sw" style="background:#fbbf24"></i>Delta lakehouse</span>
-        <span><i class="sw" style="background:#a78bfa"></i>Unity Catalog</span>
-        <span><i class="sw" style="background:#2dd4bf"></i>control</span>
-      </div>
-
-      <figcaption>Figure 1 — Architecture as built on 24 Dec 2026: sources → Azure CLI ingest → ADLS Gen2 →
-        Databricks Workflows orchestration → PySpark transform → Delta tables → Unity Catalog. The control plane
-        holds scheduling, Terraform, access and budget alerts.</figcaption>
+      <p class="ia-note"><b>Why two new sources?</b> The five CSV contracts are snapshotted day by day in Azure SQL Database so Databricks reads them over JDBC; dummy events arrive through Event Hubs. The Event Hubs Spark connector requires an encrypted connection string in options, so <code>EventHubsUtils.encrypt</code> is applied in <code>ingest_eventhub.py</code>. The local producer replaces the Azure Function because this subscription has App Service Y1/F1 quota 0.</p>
+      <div class="ia-caption">Figure 1 — Current end-to-end architecture (25 Dec 2026): local CSV snapshot loader → Azure SQL Database (centralus) → Databricks JDBC ingestion; local event producer → Azure Event Hubs (eastus) → Databricks streaming ingestion; both feed one PySpark ETL/ELT workflow job and Unity Catalog–governed Delta tables on ADLS Gen2.</div>
     </figure>
 
     <h3 id="lineage">Data lineage — build frequency &amp; transaction type</h3>
@@ -716,71 +868,71 @@
         <thead><tr><th style="width:23%">Hop (from → to)</th><th style="width:16%">Job · task</th><th style="width:14%">Build frequency</th><th style="width:19%">Transaction type</th><th>Key / watermark</th></tr></thead>
         <tbody>
           <tr>
-            <td><code>raw/olist/*.csv</code> → <code>bronze.*_raw</code></td>
-            <td><code>ecommerce_daily</code> · bronze (CSV branch)</td>
-            <td>Upload daily; job daily 02:00 UTC</td>
+            <td>Azure SQL <code>src.*</code> daily snapshots → <code>bronze.*_raw</code></td>
+            <td><code>ecommerce_etl</code> · <code>ingest_sql</code> (JDBC)</td>
+            <td>Snapshot loaded per simulation date; job daily 02:00 UTC</td>
             <td><b>Snapshot</b> — partition overwrite of <code>ingest_date</code> (idempotent re-run of the day)</td>
             <td>Contract-checked header; <code>_ingest_ts</code>, <code>_record_hash</code></td>
           </tr>
           <tr>
-            <td><code>raw/events/*.jsonl</code> → <code>bronze.events_raw</code></td>
-            <td><code>ecommerce_daily</code> · bronze (Auto Loader); <code>ecommerce_stream_demo</code></td>
-            <td>Daily (<code>availableNow</code>) or on demand</td>
+            <td>Event Hubs <code>events</code> → <code>bronze.events_raw</code></td>
+            <td><code>ecommerce_etl</code> · <code>ingest_stream</code> (Event Hubs)</td>
+            <td>Daily <code>availableNow</code> from Event Hubs checkpoint</td>
             <td><b>Incremental append</b> — only files new since the checkpoint; no row updates</td>
             <td>Checkpoint <code>checkpoints/bronze_events</code> + schema location</td>
           </tr>
           <tr>
             <td><code>bronze.*_raw</code> → <code>silver.*</code> (5 CSV tables)</td>
-            <td><code>ecommerce_daily</code> · silver</td>
+            <td><code>ecommerce_etl</code> · silver</td>
             <td>Daily 02:00 UTC</td>
             <td><b>Update</b> — MERGE upsert; matched rows replaced only when <code>s._ingest_ts &gt; t._ingest_ts</code></td>
             <td>Natural keys: <code>order_id</code>, <code>order_id+order_item_id</code>, <code>customer_id</code>, <code>product_id</code>, <code>order_id+payment_sequential</code></td>
           </tr>
           <tr>
             <td><code>bronze.events_raw</code> → <code>silver.events</code></td>
-            <td><code>ecommerce_daily</code> · silver</td>
+            <td><code>ecommerce_etl</code> · silver</td>
             <td>Daily 02:00 UTC or stream demo</td>
             <td><b>Update</b> — MERGE upsert, dedupe to one row per event</td>
             <td><code>event_id</code></td>
           </tr>
           <tr>
             <td><code>silver.orders</code> ⋈ <code>silver.order_items</code> ⋈ <code>silver.payments</code> → <code>gold.fct_orders</code></td>
-            <td><code>ecommerce_daily</code> · gold</td>
+            <td><code>ecommerce_etl</code> · gold</td>
             <td>Daily 02:00 UTC</td>
             <td><b>Update</b> — MERGE on <code>order_id</code> (full Silver scan today; lookback scope planned)</td>
             <td><code>order_id</code>; <code>_ingest_ts</code> guard</td>
           </tr>
           <tr>
             <td><code>gold.fct_orders</code> → <code>gold.agg_sales_daily</code></td>
-            <td><code>ecommerce_daily</code> · gold</td>
+            <td><code>ecommerce_etl</code> · gold</td>
             <td>Daily 02:00 UTC</td>
             <td><b>Update</b> — aggregate by date, then MERGE on <code>order_date</code></td>
             <td><code>order_date</code></td>
           </tr>
           <tr>
             <td><code>silver.*</code> → <code>gold.dim_*</code>, <code>agg_*</code></td>
-            <td><code>ecommerce_daily</code> · gold (planned)</td>
+            <td><code>ecommerce_etl</code> · gold (planned)</td>
             <td>Daily 02:00 UTC; <code>dim_date</code> once</td>
             <td><b>Snapshot</b> overwrite for <code>dim_date</code> and junk dimensions; <b>update</b> MERGE for SCD2 customers and SCD1 products/sellers</td>
             <td>Surrogate <code>*_key</code>; <code>valid_from</code> / <code>valid_to</code> for SCD2</td>
           </tr>
           <tr>
             <td><code>silver.*</code> rejects → <code>quarantine/</code></td>
-            <td><code>ecommerce_daily</code> · silver (planned)</td>
+            <td><code>ecommerce_etl</code> · silver (planned)</td>
             <td>Daily 02:00 UTC</td>
             <td><b>Incremental append</b> — rejected rows with reason</td>
             <td><code>_reject_reason</code> + source key</td>
           </tr>
           <tr>
             <td><code>information_schema.columns</code> + contracts → <code>ops.schema_drift_events</code></td>
-            <td><code>ecommerce_maintenance</code> · <code>drift_audit</code></td>
+            <td><code>ecommerce_etl</code> · <code>drift_audit</code></td>
             <td>Weekly Sun 03:00 UTC</td>
             <td><b>Incremental append</b> — one row per drift event (none when clean)</td>
             <td>Contract version; table and column names</td>
           </tr>
           <tr>
             <td><code>silver.*</code>, <code>gold.*</code> → same tables</td>
-            <td><code>ecommerce_maintenance</code> · <code>optimize_vacuum</code></td>
+            <td><code>ecommerce_etl</code> · <code>optimize_vacuum</code></td>
             <td>Weekly Sun 03:00 UTC</td>
             <td><b>Maintenance</b> — OPTIMIZE compaction + VACUUM RETAIN 168h; no logical data change</td>
             <td>7-day retention = the time-travel window</td>
@@ -799,17 +951,17 @@
         <caption>Azure service → role</caption>
         <thead><tr><th style="width:18%">Lane</th><th style="width:28%">Service</th><th>Why</th></tr></thead>
         <tbody>
-          <tr><td><b>Sources</b></td><td>Olist CSVs (local) + Python event generator</td><td>Free, replayable, no external dependency; a future Azure SQL/Event Hubs source would appear here</td></tr>
-          <tr><td><b>Ingest / landing</b></td><td>Azure CLI (<code>az storage fs file upload --auth-mode login</code>); azcopy optional</td><td>AAD auth because shared key is disabled; lands immutable files in ADLS under <code>raw/</code></td></tr>
-          <tr><td><b>Storage</b></td><td>ADLS Gen2 <code>stecommercelake29p4zd</code> · container <code>lake</code> · LRS · HNS on</td><td>Durable lake storage in southeastasia; read cross-region from the eastus workspace</td></tr>
-          <tr><td><b>Lakehouse storage</b></td><td>Delta Lake managed tables via Unity Catalog volumes and paths</td><td>ACID, MERGE, time travel and schema enforcement</td></tr>
-          <tr><td><b>Processing</b></td><td>Databricks Runtime 15.4 LTS — PySpark (<code>bronze_ingest.py</code>, <code>silver_build.py</code>, <code>gold_build.py</code>)</td><td>Single-node job compute <code>Standard_D4ds_v6</code> in eastus with <code>SINGLE_USER</code> mode</td></tr>
-          <tr><td><b>Incremental ingest</b></td><td>Auto Loader (<code>cloudFiles</code>) for events</td><td>Checkpointed streaming from the raw volume without a message broker</td></tr>
-          <tr><td><b>Orchestration</b></td><td>Databricks Workflows — 3 jobs</td><td><code>ecommerce_daily</code> (02:00 UTC, 3 tasks), <code>ecommerce_maintenance</code> (Sun 03:00 UTC), <code>ecommerce_stream_demo</code> (on demand)</td></tr>
-          <tr><td><b>Governance</b></td><td>Unity Catalog — metastore <code>metastore_azure_eastus</code></td><td>Catalog/schemas, external location, volumes, access connector identity, lineage and grants</td></tr>
-          <tr><td><b>Infrastructure as code</b></td><td>Terraform + Azure CLI</td><td>Remote state in <code>rg-tfstate</code>; manages RG, lake, container, RBAC and budgets; workspace is a read-only data source</td></tr>
-          <tr><td><b>CI/CD</b></td><td>GitHub Actions + Databricks Asset Bundles</td><td>Bundle deployed with <code>databricks bundle deploy -t dev --profile eus</code>; GitHub Actions pending GitHub login</td></tr>
-          <tr><td><b>FinOps</b></td><td>Azure Cost Management budgets + job email notifications</td><td><code>ecommerce-monthly-5/10/15</code> budgets; no NAT gateway in the eastus managed RG</td></tr>
+          <tr><td><b>Sources (simulation)</b></td><td>Olist CSVs (local) → <code>ingest/sql_snapshot_loader.py</code>; dummy events → <code>ingest/eventhub_producer.py</code></td><td>Free, replayable, no external dependency; the producer runs locally because Azure Function App Y1/F1 quota is 0</td></tr>
+          <tr><td><b>Source database</b></td><td>Azure SQL Database <code>sqldb-ecommerce</code> (<code>sql-ecom-src-m7k2</code>, centralus, Basic 5 DTU)</td><td>Schema <code>src</code> holds the 5 CSV tables plus <code>ingest_date</code>; loader uses <code>pyodbc</code> fast_executemany and <code>src.ingest_manifest</code></td></tr>
+          <tr><td><b>Streaming source</b></td><td>Azure Event Hubs namespace <code>evh-ecom-src-m7k2</code> (Basic 1 TU), hub <code>events</code></td><td>2 partitions, 1-day retention, <code>$Default</code> consumer group; producer-send and databricks-listen SAS rules</td></tr>
+          <tr><td><b>Ingestion</b></td><td>Databricks JDBC (<code>spark.read.format("jdbc")</code>) + Event Hubs <code>readStream</code> (<code>trigger(availableNow=True)</code>)</td><td>SQL Server JDBC driver and <code>azure-eventhubs-spark 2.3.22</code> attached as task libraries; connection string encrypted with <code>EventHubsUtils.encrypt</code></td></tr>
+          <tr><td><b>Storage</b></td><td>ADLS Gen2 <code>stecommercelake29p4zd</code> · container <code>lake</code> · LRS · HNS on</td><td>Unity Catalog managed Delta tables + checkpoints volume; shared key disabled</td></tr>
+          <tr><td><b>Processing</b></td><td>Databricks Runtime 15.4 LTS — PySpark DataFrame API (<code>ingest_azure_sql.py</code>, <code>ingest_eventhub.py</code>, <code>silver_build.py</code>, <code>gold_build.py</code>)</td><td>No <code>spark.sql()</code> in <code>src/</code>/<code>lib/</code>; single-node <code>Standard_D4ds_v6</code> in eastus, <code>SINGLE_USER</code></td></tr>
+          <tr><td><b>Orchestration</b></td><td>Databricks Workflows — one job <code>ecommerce_etl</code></td><td>Tasks: ingest_sql + ingest_stream → silver → gold → maintenance → drift_audit; 02:00 UTC; maintenance/drift Sunday gate; old 3 jobs removed</td></tr>
+          <tr><td><b>Governance</b></td><td>Unity Catalog — metastore <code>metastore_azure_eastus</code>; secret scope <code>ecommerce</code></td><td>Catalog <code>ecommerce</code>, schemas bronze/silver/gold/ops, external location <code>ecommerce_lake</code>, lineage, grants, SQL/Event Hubs secrets</td></tr>
+          <tr><td><b>Infrastructure as code</b></td><td>Terraform + Azure CLI</td><td>Manages lake, source resource group, Azure SQL, Event Hubs, RBAC and budgets; workspace remains a read-only data source; remote state in <code>rg-tfstate</code></td></tr>
+          <tr><td><b>CI/CD</b></td><td>GitHub Actions + Databricks Asset Bundles</td><td>Bundle validates and deploys to <code>eus</code>; GitHub Actions pending GitHub login</td></tr>
+          <tr><td><b>FinOps</b></td><td>Azure Cost Management budgets + job email notifications</td><td><code>ecommerce-monthly-5/10/15</code> budgets; Azure SQL Basic + Event Hubs Basic are new recurring costs; no always-on Databricks cluster</td></tr>
         </tbody>
       </table>
     </div>
@@ -1380,17 +1532,17 @@ ORDER BY DESC(?orders)</code></pre>
       what was rejected, cost, and failure modes.</p>
 
     <div class="step s-ing">
-      <div class="step-head"><h3>7.1 Landing — Olist CSVs to <code>raw/olist/</code></h3></div>
-      <div class="step-meta"><span class="chip">azcopy</span><span class="chip">ADLS Gen2</span><span class="chip ok">≈ $0</span></div>
+      <div class="step-head"><h3>7.1 Source simulation — Olist CSVs → Azure SQL Database daily snapshots</h3></div>
+      <div class="step-meta"><span class="chip">pyodbc</span><span class="chip">Azure SQL Database</span><span class="chip ok">≈ $0</span></div>
       <dl>
-        <dt>Function</dt><dd>Uploads the historical CSVs and daily increments under an immutable
-          <code>ingest_date=</code> prefix; the bytes are the audit trail.</dd>
-        <dt>Configuration</dt><dd class="small"><code>azcopy copy "data/raw/*.csv" "https://&lt;storage&gt;.blob.core.windows.net/lake/raw/olist/ingest_date=YYYY-MM-DD/" --recursive</code>,
-          or the <code>az storage fs file upload</code> equivalent. Content-MD5 recorded; re-uploading the same
-          date is idempotent because the job MERGEs/overwrites by key.</dd>
-        <dt>Why this choice</dt><dd class="why">Files are the source, and object storage is the cheapest durable
-          layer. azcopy is a single binary with parallel transfer, no SDK required, and it is the same tool a
-          data engineer uses for large backfills.</dd>
+        <dt>Function</dt><dd>Splits the five CSV contracts into deterministic day buckets and loads a coherent
+          daily snapshot into Azure SQL Database schema <code>src</code>; each row carries <code>ingest_date</code>
+          and <code>src.ingest_manifest</code> lists loaded dates.</dd>
+        <dt>Configuration</dt><dd class="small"><code>python ingest/sql_snapshot_loader.py --start-date 2026-12-23 --days 3 --limit 3000</code>
+          (omit <code>--limit</code> for the full dataset; <code>--reset</code> rebuilds schema <code>src</code>).
+          Uses pyodbc fast_executemany against <code>sqldb-ecommerce</code>; SQL firewall allows the loader IP.</dd>
+        <dt>Why this choice</dt><dd class="why">The CSV tables live in a real Azure database service so the
+          Databricks ingestion exercises JDBC, snapshot dates and day-by-day simulation instead of reading local files.</dd>
         <dt>Alternatives rejected</dt><dd class="small"><span class="tag">Azure Data Factory</span> an extra
           service with per-activity pricing; <span class="tag">SFTP/BlobFuse</span> fragile for a one-shot
           copy; <span class="tag">Databricks upload UI</span> manual and unrepeatable.</dd>
@@ -1401,11 +1553,12 @@ ORDER BY DESC(?orders)</code></pre>
     </div>
 
     <div class="step s-bronze">
-      <div class="step-head"><h3>7.2 Bronze — Auto Loader → Delta</h3></div>
-      <div class="step-meta"><span class="chip">Auto Loader</span><span class="chip">Delta</span><span class="chip ok">≈ $3/month</span></div>
+      <div class="step-head"><h3>7.2 Bronze — JDBC + Event Hubs ingestion → Delta</h3></div>
+      <div class="step-meta"><span class="chip">JDBC</span><span class="chip">Event Hubs</span><span class="chip">Delta</span><span class="chip ok">≈ $3/month</span></div>
       <dl>
-        <dt>Function</dt><dd>Incrementally ingests new CSV/JSONL files, attaches ingestion metadata, writes
-          append-only Delta tables partitioned by <code>ingest_date</code>. One task handles batch and event
+        <dt>Function</dt><dd>Two tasks run in parallel: <code>ingest_sql</code> reads the Azure SQL snapshot over
+          JDBC into <code>bronze.*_raw</code>; <code>ingest_stream</code> reads Event Hubs with Structured
+          Streaming into <code>bronze.events_raw</code>. Both attach ingestion metadata and Delta metadata; the
           files with two separate Auto Loader streams.</dd>
         <dt>Configuration</dt><dd class="small">Runtime 15.4 LTS; single-node job cluster; 10-minute
           auto-termination; task timeout 30 min. Reader:
@@ -1639,23 +1792,20 @@ ORDER BY DESC(?orders)</code></pre>
         <caption>Workflow definitions</caption>
         <thead><tr><th style="width:16%">Schedule (UTC)</th><th style="width:22%">Job / tasks</th><th style="width:22%">Compute</th><th>Why</th></tr></thead>
         <tbody>
-          <tr><td><b>02:00 daily</b></td><td><code>ecommerce_daily</code>: bronze → silver → gold</td><td>Job cluster, single node, 10-min stop</td><td>One startup for three tasks; failure email arrives before work</td></tr>
-          <tr><td><b>03:00 Sunday</b></td><td><code>ecommerce_maintenance</code>: OPTIMIZE, VACUUM, drift audit</td><td>Same cluster shape</td><td>Compaction and history control weekly</td></tr>
-          <tr><td><b>manual</b></td><td><code>ecommerce_stream_demo</code>: Auto Loader only, 15-min cadence</td><td>Job cluster</td><td>Only when a demo needs faster freshness; disabled otherwise</td></tr>
-          <tr><td><b>manual</b></td><td><code>ecommerce_backfill</code>: date-range parameters</td><td>Job cluster</td><td>Replays a range; concurrency 1</td></tr>
+          <tr><td><b>02:00 daily</b></td><td><code>ecommerce_etl</code>: ingest_sql + ingest_stream → silver → gold → maintenance → drift_audit</td><td>Single-node job cluster, one startup</td><td>One pipeline job; maintenance and drift tasks weekly-gate themselves</td></tr>
+          <tr><td><b>manual</b></td><td><code>ecommerce_etl</code> run-now</td><td>Same cluster shape</td><td>Demo/backfill; old three jobs removed, concurrency 1</td></tr>
         </tbody>
       </table>
     </div>
 
     <h3>Task graph</h3>
-    <pre><code>ecommerce_daily
-├── bronze_ingest      (Auto Loader: olist + events)      ~6 min
-├── silver_build       (DQ · drift · MERGE)               ~8 min   depends on bronze_ingest
-└── gold_build         (facts · dims · aggregates)        ~5 min   depends on silver_build
-
-ecommerce_maintenance
-├── optimize_vacuum    (all Silver/Gold tables)           ~3 min
-└── drift_audit        (catalog vs contracts)             ~1 min   depends on optimize_vacuum</code></pre>
+    <pre><code>ecommerce_etl   (single Databricks Workflows job, 02:00 UTC)
+├── ingest_sql       (Azure SQL daily snapshots via JDBC → bronze.*_raw)
+├── ingest_stream    (Event Hubs readStream availableNow → bronze.events_raw)
+├── silver_build     (PySpark DataFrame transforms + DeltaTable MERGE → silver.*)
+├── gold_build       (DataFrame joins + aggregates → fct_orders, agg_sales_daily)
+├── maintenance      (DeltaTable OPTIMIZE/VACUUM; weekly Sunday gate)
+└── drift_audit      (information_schema vs contracts; weekly Sunday gate)</code></pre>
 
     <div class="note">
       <b>Why one cluster, three tasks:</b> Databricks bills VM time per minute and DBUs per second. Three separate
@@ -1973,7 +2123,7 @@ az costmanagement query --type ActualCost --timeframe MonthToDate \
 │   ├── jobs.yml                   # daily, maintenance, stream-demo, backfill
 │   └── schemas.yml                # (optional) catalog/schema declarations
 ├── src/
-│   ├── bronze_ingest.py
+│   ├── ingest_sql/ingest_stream.py
 │   ├── silver_build.py
 │   ├── gold_build.py
 │   ├── maintenance.py
@@ -2004,8 +2154,8 @@ targets:
 
 resources:
   jobs:
-    ecommerce_daily:
-      name: ecommerce_daily
+    ecommerce_etl:
+      name: ecommerce_etl
       schedule:
         quartz_cron_expression: "0 0 2 * * ?"
         timezone_id: UTC
@@ -2026,7 +2176,7 @@ resources:
       tasks:
         - task_key: bronze
           job_cluster_key: small
-          notebook_task: { notebook_path: ../src/bronze_ingest.py }
+          notebook_task: { notebook_path: ../src/ingest_sql/ingest_stream.py }
         - task_key: silver
           depends_on: [{ task_key: bronze }]
           job_cluster_key: small
@@ -2042,7 +2192,7 @@ az account show
 databricks auth login --host https://adb-&lt;id&gt;.azuredatabricks.net
 databricks bundle validate -t dev
 databricks bundle deploy -t dev
-databricks bundle run ecommerce_daily -t dev
+databricks bundle run ecommerce_etl -t dev
 databricks jobs list
 az storage fs file list --account-name &lt;storage&gt; --file-system lake --path raw/olist
 az group delete --name rg-ecommerce-lakehouse --yes --no-wait</code></pre>

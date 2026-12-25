@@ -1,8 +1,8 @@
-# Terraform — project source of truth for the lake side
+# Terraform — project source of truth for the lake and source-simulation services
 
-Terraform manages the **project lake resources** of the ecommerce Azure/Databricks project. Those
-resources already existed when Terraform was added, so they were imported into state and the configuration
-matches them exactly (`terraform plan` → `No changes`).
+Terraform manages the lake resources (imported into state; the pre-existing lake is unchanged) and the
+source-simulation services added on 2026-12-25: Azure SQL Database with simulated daily CSV snapshots and
+Azure Event Hubs carrying dummy stream events.
 
 ## What Terraform manages
 
@@ -16,6 +16,21 @@ matches them exactly (`terraform plan` → `No changes`).
   - `Storage Blob Data Contributor` for the project user (object `82860b1f-1f23-4a93-af1b-554c606d2812`)
 - Subscription budgets `ecommerce-monthly-5`, `ecommerce-monthly-10`, `ecommerce-monthly-15`
   (monthly; actual + forecasted 100% alerts to the project email)
+- Source-simulation resource group `rg-ecommerce-sources` (eastus)
+- Azure SQL logical server `sql-ecom-src-m7k2` (centralus — SQL creation is blocked in eastus,
+  southeastasia, westus2 and westeurope for this subscription), database `sqldb-ecommerce`
+  (Basic, 2 GB, local storage), TLS 1.2, firewall: Windows Azure IPs + optional `loader_allowed_ip`
+- Event Hubs namespace `evh-ecom-src-m7k2` (Basic, 1 TU), hub `events` (2 partitions, 1-day retention),
+  authorization rules `producer-send` (Send) and `databricks-listen` (Listen). Basic tier supports only
+  the `$Default` consumer group.
+- Azure Function producer is **not** deployed: this subscription has App Service Y1/F1 quota 0 in the
+  probed regions. `function_app/` remains in the repo for an optional future deployment; the active
+  streaming producer is the local script `ingest/eventhub_producer.py`.
+
+SQL password is **never** in `dev.tfvars`; pass it as `TF_VAR_sql_admin_password` (the local
+`.env`/`.local/secrets.json` file is gitignored). After apply, `terraform output -json` is used to populate the
+Databricks secret scope `ecommerce` (`sql-jdbc-url`, `sql-user`, `sql-password`,
+`eventhub-connection-string`, `eventhub-consumer-group`, `eventhub-name`).
 
 ## What Terraform does NOT manage (by design)
 

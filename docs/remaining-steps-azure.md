@@ -156,3 +156,40 @@ Blocked on GitHub authentication (`gh auth status` → not logged in); remote ex
 
 The pipeline is green and scheduled in eastus; what remains is the streaming verification, CI/CD
 (needs GitHub login), the drift/backfill drills and a first-month cost review.
+
+## 10. Source simulation + one ETL pipeline (25 Dec 2026)
+
+### Done
+- Terraform source-simulation stack in `rg-ecommerce-sources`: resource group eastus, Azure SQL server
+  `sql-ecom-src-m7k2` in **centralus** (eastus/southeastasia/westus2/westeurope reject new SQL servers for this
+  subscription), database `sqldb-ecommerce` (Basic, 2 GB, local storage), firewall for Azure IPs + loader IP;
+  Event Hubs namespace `evh-ecom-src-m7k2` (Basic, 1 TU), hub `events` (2 partitions, 1 day), SAS rules
+  `producer-send` (Send) and `databricks-listen` (Listen).
+- App Service (Y1/F1) quota is **0** for the subscription, so the Azure Function producer is not deployed;
+  `function_app/` stays for a future deployment and the local `ingest/eventhub_producer.py` is the active producer.
+- Snapshot loader `ingest/sql_snapshot_loader.py` (pyodbc fast_executemany, no pymssql slowness) loads a coherent
+  subset: 3000 orders + their linked order_items/customers/products/payments, split across simulation dates
+  2026-12-23/24/25; table `src.ingest_manifest` lists loaded dates. Remove `--limit 3000` for the full dataset.
+- Databricks secret scope `ecommerce`: `sql-jdbc-url`, `sql-user`, `sql-password`, `eventhub-connection-string`,
+  `eventhub-consumer-group` (`$Default`; Basic tier does not support custom consumer groups), `eventhub-name`.
+- `resources/jobs.yml` now has one job **`ecommerce_etl`** (6 tasks: ingest_sql, ingest_stream, silver, gold,
+  maintenance, drift_audit); deploying the bundle automatically deleted the old three jobs. Task Maven libraries:
+  `com.microsoft.sqlserver:mssql-jdbc:12.8.1.jre8` and `com.microsoft.azure:azure-eventhubs-spark_2.12:2.3.22`.
+- Event Hubs connector gotcha: `EventHubsConf.fromOptions` expects the **encrypted** connection string; the task
+  calls `spark.sparkContext._jvm.org.apache.spark.eventhubs.EventHubsUtils.encrypt(connection_string)` before
+  passing `eventhubs.connectionString`.
+- Code rewritten to PySpark DataFrame/DeltaTable API; no `spark.sql(` in `src/` or `lib/`; DeltaTable
+  optimize/vacuum API replaces maintenance SQL; drift audit uses `information_schema.columns` DataFrame.
+  21 tests pass in the Spark/Delta container.
+- First `ecommerce_etl` run (run id 589426283316344, 2026-12-25): all six tasks SUCCESS. Second idempotency
+  run 281852619765579 **SUCCESS**: counts unchanged (silver orders 1000, customers 1000, products 805,
+  order_items 1130, payments 1026, events 5; gold fct_orders 1000, agg_sales_daily 150). Schedule
+  `ecommerce_etl` is **UNPAUSED** (02:00 UTC daily).
+- §04 Architecture in the plan HTML now uses an inline-SVG icon per step with numbered flow, the new Azure SQL /
+  Event Hubs sources, one `ecommerce_etl` job and Terraform/secret/cost/GitHub blocks.
+
+### Still to do
+- GitHub Actions auth (Entra app + federated credential, Databricks SP/token, repo vars/secrets).
+- Optional full-dataset SQL load and backfill/drift/time-travel drills; review actual Azure SQL + Event Hubs cost
+  against budgets (Basic SQL + Basic Event Hubs are new recurring charges).
+

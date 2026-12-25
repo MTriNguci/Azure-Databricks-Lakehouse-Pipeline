@@ -22,3 +22,41 @@ output "budget_names" {
   description = "Subscription budgets managed by Terraform."
   value       = sort(keys(azurerm_consumption_budget_subscription.monthly))
 }
+
+output "sql_server_fqdn" {
+  description = "Azure SQL server fully qualified domain name."
+  value       = azurerm_mssql_server.sources.fully_qualified_domain_name
+}
+
+output "sql_database_name" {
+  value = azurerm_mssql_database.sources.name
+}
+
+output "sql_admin_login" {
+  value = var.sql_admin_login
+}
+
+output "sql_jdbc_url" {
+  description = "JDBC URL for Databricks ingestion."
+  value       = "jdbc:sqlserver://${azurerm_mssql_server.sources.fully_qualified_domain_name}:1433;databaseName=${azurerm_mssql_database.sources.name};encrypt=true;trustServerCertificate=false;hostNameInCertificate=*.database.windows.net;loginTimeout=30;"
+}
+
+output "eventhub_name" {
+  value = azurerm_eventhub.events.name
+}
+
+output "eventhub_consumer_group" {
+  value = "$Default"
+}
+
+output "eventhub_producer_connection_string" {
+  value     = azurerm_eventhub_authorization_rule.producer.primary_connection_string
+  sensitive = true
+}
+
+output "eventhub_listener_connection_string" {
+  value     = azurerm_eventhub_authorization_rule.listener.primary_connection_string
+  sensitive = true
+}
+
+

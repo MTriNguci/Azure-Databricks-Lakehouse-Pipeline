@@ -3,6 +3,41 @@ variable "subscription_id" {
   description = "Azure subscription that owns the project resources."
 }
 
+variable "sources_location" {
+  type        = string
+  default     = "eastus"
+  description = "Region for the source resource group and Event Hubs namespace."
+}
+
+variable "sql_location" {
+  type        = string
+  default     = "centralus"
+  description = "Azure SQL is restricted in eastus/southeastasia/westus2/westeurope; centralus is allowed for this subscription."
+}
+
+variable "name_suffix" {
+  type        = string
+  default     = "m7k2"
+  description = "Suffix that makes SQL server, Event Hubs and Function names unique."
+}
+
+variable "sql_admin_login" {
+  type    = string
+  default = "sqladminuser"
+}
+
+variable "sql_admin_password" {
+  type        = string
+  sensitive   = true
+  description = "SQL login password; pass via TF_VAR_sql_admin_password, never commit."
+}
+
+variable "loader_allowed_ip" {
+  type        = string
+  default     = ""
+  description = "Optional single public IP allowed to run the local snapshot loader."
+}
+
 variable "location" {
   type        = string
   default     = "southeastasia"
