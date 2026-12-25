@@ -419,128 +419,135 @@
   <!-- 4 -->
   <section id="architecture">
     <h2><span class="secnum">04</span> Architecture</h2>
-    <p class="sec-sub">Seven colour-coded stages, one control panel. Every stage has its own hue so the
-      data path is readable without labels; the control plane runs the pipeline but carries no data.</p>
+    <p class="sec-sub">Current implementation: every lane names the actual service or component in use
+      (as built on 24 Dec 2026). The control plane schedules, provisions, observes and ships — it carries no data.</p>
 
     <figure class="arch">
       <div class="arch-head">
-        <h3>End-to-end flow — 7 data stages + control plane</h3>
-        <span class="muted">Colour = step · arrow = data movement</span>
+        <h3>Current implementation — services in use (24 Dec 2026)</h3>
+        <span class="muted">Colour = stage · arrow = data flow · dashed = not used yet</span>
       </div>
 
       <div class="arch-grid">
         <div class="arch-col">
           <div class="lane lane-src">
-            <div class="lane-head"><span class="lane-no">1</span><span class="lane-name">Sources</span><span class="lane-tag">free, replayable</span></div>
+            <div class="lane-head"><span class="lane-no">1</span><span class="lane-name">Sources</span><span class="lane-tag">local files</span></div>
             <div class="lane-body">
-              <div class="blk"><b>Kaggle Olist CSVs</b><small>orders · items · customers · products · payments</small></div>
-              <div class="blk"><b>Python event generator</b><small>Faker · JSONL · 1–2 events/s</small></div>
+              <div class="blk"><b>Olist CSVs</b><small>Kaggle dataset · 9 files in <code>data/raw</code></small></div>
+              <div class="blk"><b>Python event generator</b><small><code>ingest/event_generator.py</code> · JSONL</small></div>
+              <div class="blk ghost"><b>Future: Azure SQL / Event Hubs</b><small>not part of the current build</small></div>
             </div>
           </div>
 
           <div class="flow" aria-hidden="true"></div>
 
           <div class="lane lane-ing">
-            <div class="lane-head"><span class="lane-no">2</span><span class="lane-name">Landing</span><span class="lane-tag">immutable</span></div>
+            <div class="lane-head"><span class="lane-no">2</span><span class="lane-name">Ingest &amp; landing</span><span class="lane-tag">Azure CLI · AAD</span></div>
             <div class="lane-body">
-              <div class="blk"><b>azcopy upload</b><small>raw/olist/ingest_date=…</small></div>
-              <div class="blk"><b>generator → files</b><small>raw/events/…</small></div>
+              <div class="blk"><b>Azure CLI upload</b><small><code>az storage fs file upload --auth-mode login</code> → <code>raw/olist/ingest_date=…</code></small></div>
+              <div class="blk"><b>Event files</b><small>generator → <code>raw/events/YYYY/MM/DD/</code></small></div>
             </div>
           </div>
 
           <div class="flow" aria-hidden="true"></div>
 
           <div class="lane lane-raw">
-            <div class="lane-head"><span class="lane-no">3</span><span class="lane-name">ADLS Gen2</span><span class="lane-tag">hierarchical namespace</span></div>
+            <div class="lane-head"><span class="lane-no">3</span><span class="lane-name">ADLS Gen2</span><span class="lane-tag">storage account <code>stecommercelake29p4zd</code></span></div>
             <div class="lane-body">
-              <div class="blk"><b>raw/</b><small>CSV + JSONL as received</small></div>
-              <div class="blk"><b>checkpoints/</b><small>Auto Loader state, 7-day</small></div>
-              <div class="blk"><b>delta/</b><small>bronze · silver · gold · quarantine</small></div>
+              <div class="blk"><b>container <code>lake</code></b><small><code>raw/</code>, <code>checkpoints/</code>, <code>unity_catalog/</code>; HNS on, LRS, shared key off</small></div>
+              <div class="blk"><b>RBAC</b><small>myMRG access connector → Storage Blob Data Contributor</small></div>
+              <div class="blk"><b>UC volumes</b><small><code>/Volumes/ecommerce/bronze/raw</code> · <code>…/checkpoints</code></small></div>
             </div>
           </div>
 
           <div class="flow" aria-hidden="true"></div>
 
           <div class="lane lane-brz">
-            <div class="lane-head"><span class="lane-no">4</span><span class="lane-name">Bronze</span><span class="lane-tag">Delta · append-only</span></div>
+            <div class="lane-head"><span class="lane-no">4</span><span class="lane-name">Orchestration</span><span class="lane-tag">Databricks Workflows</span></div>
             <div class="lane-body">
-              <div class="blk"><b>Auto Loader</b><small>cloudFiles · schema hints</small></div>
-              <div class="blk"><b>6 raw Delta tables</b><small>all STRING + ingest metadata</small></div>
+              <div class="blk"><b><code>ecommerce_daily</code></b><small>02:00 UTC · <code>bronze → silver → gold</code></small></div>
+              <div class="blk"><b><code>ecommerce_maintenance</code></b><small>Sun 03:00 UTC · OPTIMIZE/VACUUM → drift audit</small></div>
+              <div class="blk"><b><code>ecommerce_stream_demo</code></b><small>on demand · Auto Loader events</small></div>
+              <div class="blk"><b>Job cluster</b><small><code>Standard_D4ds_v6</code> · single node · eastus · <code>SINGLE_USER</code></small></div>
             </div>
           </div>
 
           <div class="flow" aria-hidden="true"></div>
 
           <div class="lane lane-slv">
-            <div class="lane-head"><span class="lane-no">5</span><span class="lane-name">Silver</span><span class="lane-tag">Delta · typed</span></div>
+            <div class="lane-head"><span class="lane-no">5</span><span class="lane-name">Transform</span><span class="lane-tag">Databricks Runtime 15.4 LTS · PySpark</span></div>
             <div class="lane-body">
-              <div class="blk"><b>silver_build</b><small>cast · dedupe · DQ · drift</small></div>
-              <div class="blk"><b>6 conformed tables</b><small>MERGE upserts · time travel</small></div>
-              <div class="blk ghost"><b>quarantine/</b><small>rejected rows + reason</small></div>
+              <div class="blk"><b><code>src/bronze_ingest.py</code></b><small>contract header check · CSV read · Auto Loader (events) · Delta write</small></div>
+              <div class="blk"><b><code>src/silver_build.py</code></b><small>cast · dedupe · create table if missing · MERGE upsert</small></div>
+              <div class="blk"><b><code>src/gold_build.py</code></b><small><code>fct_orders</code> · <code>agg_sales_daily</code></small></div>
             </div>
           </div>
 
           <div class="flow" aria-hidden="true"></div>
 
           <div class="lane lane-gld">
-            <div class="lane-head"><span class="lane-no">6</span><span class="lane-name">Gold</span><span class="lane-tag">Delta · consumption-ready</span></div>
+            <div class="lane-head"><span class="lane-no">6</span><span class="lane-name">Delta Lakehouse</span><span class="lane-tag">Delta Lake · managed tables</span></div>
             <div class="lane-body">
-              <div class="blk"><b>gold_build</b><small>joins · 3-day lookback</small></div>
-              <div class="blk"><b>facts &amp; dims</b><small>fct_orders · dim_customers · dim_products</small></div>
-              <div class="blk"><b>aggregates</b><small>sales_daily · seller · RFM</small></div>
+              <div class="blk"><b>catalog <code>ecommerce</code></b><small>schemas <code>bronze</code> · <code>silver</code> · <code>gold</code> · <code>ops</code></small></div>
+              <div class="blk"><b>6 bronze · 6 silver · 2 gold</b><small><code>*_raw</code> · conformed tables · <code>fct_orders</code> / <code>agg_sales_daily</code></small></div>
+              <div class="blk"><b>Storage root</b><small><code>abfss://lake@…/unity_catalog/eastus/ecommerce</code></small></div>
             </div>
           </div>
 
           <div class="flow" aria-hidden="true"></div>
 
           <div class="lane lane-cat">
-            <div class="lane-head"><span class="lane-no">7</span><span class="lane-name">Unity Catalog</span><span class="lane-tag">governance</span></div>
+            <div class="lane-head"><span class="lane-no">7</span><span class="lane-name">Governance</span><span class="lane-tag">Unity Catalog</span></div>
             <div class="lane-body">
-              <div class="blk"><b>catalog ecommerce</b><small>schemas bronze · silver · gold · ops</small></div>
-              <div class="blk"><b>external locations</b><small>managed identity → ADLS</small></div>
-              <div class="blk"><b>grants &amp; lineage</b><small>one owner per zone</small></div>
+              <div class="blk"><b>Metastore</b><small><code>metastore_azure_eastus</code> · region eastus</small></div>
+              <div class="blk"><b>External location</b><small><code>ecommerce_lake</code> → credential <code>ecommerce_lake</code></small></div>
+              <div class="blk"><b>Access connector</b><small><code>unity-catalog-access-connector</code> in <code>myMRG</code></small></div>
+              <div class="blk"><b>Lineage &amp; grants</b><small>table/column lineage · schemas owned by workspace admin</small></div>
             </div>
           </div>
         </div>
 
         <div class="ctrl" aria-label="Control plane">
           <h4>CONTROL PLANE</h4>
-          <p>Starts the work, watches the budget, and alerts when something breaks.</p>
+          <p>Starts the work, provisions infrastructure, watches the budget, and alerts when something breaks.</p>
 
           <div class="grp">
             <span>Schedule</span>
-            <div class="blk c-sch"><b>Databricks Workflows</b><small>02:00 UTC daily · weekly maintenance</small></div>
-            <div class="blk c-wf"><b>Task graph</b><small>bronze → silver → gold · retries 2</small></div>
+            <div class="blk c-sch"><b>Databricks Workflows</b><small>ecommerce_daily 02:00 UTC · maintenance Sun 03:00 UTC</small></div>
+            <div class="blk c-wf"><b>Task dependencies</b><small>bronze → silver → gold · failure email</small></div>
           </div>
 
           <div class="grp">
-            <span>Observe</span>
-            <div class="blk c-msg"><b>Job notifications</b><small>email on failure / duration</small></div>
-            <div class="blk c-cost"><b>Azure Cost Management</b><small>budgets $5 / $10 / $15</small></div>
+            <span>Infrastructure &amp; ship</span>
+            <div class="blk c-ci"><b>Terraform</b><small>RG · lake · container · storage RBAC · 3 budgets · remote state in <code>rg-tfstate</code></small></div>
+            <div class="blk c-ci"><b>Azure CLI / Entra</b><small>bootstrap + guest identity + account/workspace access</small></div>
+            <div class="blk c-ci"><b>GitHub Actions + Bundles</b><small>planned — CI/CD pending GitHub login</small></div>
           </div>
 
           <div class="grp" style="margin-bottom:0">
-            <span>Ship</span>
-            <div class="blk c-ci"><b>GitHub Actions</b><small>tests · bundle validate · deploy</small></div>
+            <span>Observe &amp; cost</span>
+            <div class="blk c-msg"><b>Job notifications</b><small>email on failure</small></div>
+            <div class="blk c-cost"><b>Azure Cost Management</b><small>budgets <code>ecommerce-monthly-5/10/15</code></small></div>
           </div>
 
-          <p class="small" style="margin:10px 0 0; color:#5eead4">No always-on compute anywhere in this picture.</p>
+          <p class="small" style="margin:10px 0 0; color:#5eead4">No always-on compute: job clusters terminate after each run.</p>
         </div>
       </div>
 
       <div class="arch-legend">
         <span><i class="sw" style="background:#818cf8"></i>sources</span>
-        <span><i class="sw" style="background:#22d3ee"></i>landing</span>
-        <span><i class="sw" style="background:#94a3b8"></i>ADLS</span>
-        <span><i class="sw" style="background:#fb923c"></i>bronze</span>
-        <span><i class="sw" style="background:#cbd5e1"></i>silver</span>
-        <span><i class="sw" style="background:#fbbf24"></i>gold</span>
+        <span><i class="sw" style="background:#22d3ee"></i>ingest / landing</span>
+        <span><i class="sw" style="background:#94a3b8"></i>ADLS Gen2</span>
+        <span><i class="sw" style="background:#fb923c"></i>orchestration</span>
+        <span><i class="sw" style="background:#cbd5e1"></i>transform</span>
+        <span><i class="sw" style="background:#fbbf24"></i>Delta lakehouse</span>
         <span><i class="sw" style="background:#a78bfa"></i>Unity Catalog</span>
         <span><i class="sw" style="background:#2dd4bf"></i>control</span>
       </div>
 
-      <figcaption>Figure 1 — Data moves top to bottom through seven colour-coded stages; the control plane
-        triggers and observes. Gold is the final zone: BI, apps and ML are out of scope.</figcaption>
+      <figcaption>Figure 1 — Architecture as built on 24 Dec 2026: sources → Azure CLI ingest → ADLS Gen2 →
+        Databricks Workflows orchestration → PySpark transform → Delta tables → Unity Catalog. The control plane
+        holds scheduling, Terraform, access and budget alerts.</figcaption>
     </figure>
 
     <h3 id="lineage">Data lineage — build frequency &amp; transaction type</h3>
@@ -792,14 +799,17 @@
         <caption>Azure service → role</caption>
         <thead><tr><th style="width:18%">Lane</th><th style="width:28%">Service</th><th>Why</th></tr></thead>
         <tbody>
-          <tr><td><b>Storage</b></td><td>ADLS Gen2 (hierarchical namespace)</td><td>Cheap object storage with directory semantics; works natively with Databricks and Unity Catalog</td></tr>
-          <tr><td><b>Processing</b></td><td>Databricks (Runtime 15.4 LTS)</td><td>Managed Spark 3.5 + Delta; one platform for engineering, orchestration and SQL</td></tr>
-          <tr><td><b>Table format</b></td><td>Delta Lake</td><td>Native ACID/MERGE/time travel; no extra catalog or format jar; UniForm can expose Iceberg metadata later</td></tr>
-          <tr><td><b>Governance</b></td><td>Unity Catalog</td><td>Three-level namespace, grants, lineage, external locations — the replacement for Glue Catalog</td></tr>
-          <tr><td><b>Incremental ingest</b></td><td>Auto Loader (<code>cloudFiles</code>)</td><td>File-arrival streaming without a broker; checkpointed and schema-aware</td></tr>
-          <tr><td><b>Orchestration</b></td><td>Databricks Workflows</td><td>Cron + task dependencies + retries + notifications; no extra scheduler service</td></tr>
-          <tr><td><b>CI/CD</b></td><td>GitHub Actions + Databricks Asset Bundles</td><td>Jobs, notebooks and config versioned together; deploy is a single command</td></tr>
-          <tr><td><b>FinOps</b></td><td>Azure Cost Management + system tables</td><td>Budgets for alerts, <code>system.billing.usage</code> for per-job cost attribution</td></tr>
+          <tr><td><b>Sources</b></td><td>Olist CSVs (local) + Python event generator</td><td>Free, replayable, no external dependency; a future Azure SQL/Event Hubs source would appear here</td></tr>
+          <tr><td><b>Ingest / landing</b></td><td>Azure CLI (<code>az storage fs file upload --auth-mode login</code>); azcopy optional</td><td>AAD auth because shared key is disabled; lands immutable files in ADLS under <code>raw/</code></td></tr>
+          <tr><td><b>Storage</b></td><td>ADLS Gen2 <code>stecommercelake29p4zd</code> · container <code>lake</code> · LRS · HNS on</td><td>Durable lake storage in southeastasia; read cross-region from the eastus workspace</td></tr>
+          <tr><td><b>Lakehouse storage</b></td><td>Delta Lake managed tables via Unity Catalog volumes and paths</td><td>ACID, MERGE, time travel and schema enforcement</td></tr>
+          <tr><td><b>Processing</b></td><td>Databricks Runtime 15.4 LTS — PySpark (<code>bronze_ingest.py</code>, <code>silver_build.py</code>, <code>gold_build.py</code>)</td><td>Single-node job compute <code>Standard_D4ds_v6</code> in eastus with <code>SINGLE_USER</code> mode</td></tr>
+          <tr><td><b>Incremental ingest</b></td><td>Auto Loader (<code>cloudFiles</code>) for events</td><td>Checkpointed streaming from the raw volume without a message broker</td></tr>
+          <tr><td><b>Orchestration</b></td><td>Databricks Workflows — 3 jobs</td><td><code>ecommerce_daily</code> (02:00 UTC, 3 tasks), <code>ecommerce_maintenance</code> (Sun 03:00 UTC), <code>ecommerce_stream_demo</code> (on demand)</td></tr>
+          <tr><td><b>Governance</b></td><td>Unity Catalog — metastore <code>metastore_azure_eastus</code></td><td>Catalog/schemas, external location, volumes, access connector identity, lineage and grants</td></tr>
+          <tr><td><b>Infrastructure as code</b></td><td>Terraform + Azure CLI</td><td>Remote state in <code>rg-tfstate</code>; manages RG, lake, container, RBAC and budgets; workspace is a read-only data source</td></tr>
+          <tr><td><b>CI/CD</b></td><td>GitHub Actions + Databricks Asset Bundles</td><td>Bundle deployed with <code>databricks bundle deploy -t dev --profile eus</code>; GitHub Actions pending GitHub login</td></tr>
+          <tr><td><b>FinOps</b></td><td>Azure Cost Management budgets + job email notifications</td><td><code>ecommerce-monthly-5/10/15</code> budgets; no NAT gateway in the eastus managed RG</td></tr>
         </tbody>
       </table>
     </div>
