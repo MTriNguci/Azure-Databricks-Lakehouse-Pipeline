@@ -15,7 +15,11 @@ except NameError:  # Databricks executes the file through exec()
 sys.path.insert(0, str(_here.parent))
 
 from lib.delta import create_or_merge  # noqa: E402
-from lib.pipeline_transforms import SILVER_STAGES, dedupe_latest  # noqa: E402
+from lib.pipeline_transforms import (  # noqa: E402
+    SILVER_STAGES,
+    dedupe_latest,
+    ensure_ingest_metadata,
+)
 from lib.spark import get_spark  # noqa: E402
 
 
@@ -27,7 +31,7 @@ def main(argv: list[str] | None = None) -> None:
 
     spark = get_spark("silver_build")
     for table, (keys, transform) in SILVER_STAGES.items():
-        bronze = spark.table(f"{args.catalog}.bronze.{table}_raw")
+        bronze = ensure_ingest_metadata(spark.table(f"{args.catalog}.bronze.{table}_raw"))
         deduped = dedupe_latest(transform(bronze), keys)
         target = f"{args.catalog}.silver.{table}"
         action = create_or_merge(

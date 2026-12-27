@@ -100,6 +100,18 @@ SILVER_STAGES = {
 }
 
 
+def ensure_ingest_metadata(df: DataFrame) -> DataFrame:
+    """Normalise managed-ingestion bronze tables (load_ts) to silver metadata columns."""
+    if "_ingest_ts" not in df.columns:
+        if "load_ts" in df.columns:
+            df = df.withColumn("_ingest_ts", F.col("load_ts"))
+        else:
+            df = df.withColumn("_ingest_ts", F.current_timestamp())
+    if "_schema_version" not in df.columns:
+        df = df.withColumn("_schema_version", F.lit(1))
+    return df
+
+
 def dedupe_latest(df: DataFrame, keys: list[str]) -> DataFrame:
     window = Window.partitionBy(*keys).orderBy(F.col("_ingest_ts").desc())
     return (

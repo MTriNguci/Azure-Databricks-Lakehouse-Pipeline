@@ -26,20 +26,9 @@ resources:
               project: ecommerce-lakehouse
               ResourceClass: SingleNode
       tasks:
-        - task_key: ingest_sql
-          job_cluster_key: small
-          libraries:
-            - maven:
-                coordinates: "com.microsoft.sqlserver:mssql-jdbc:12.8.1.jre8"
-          spark_python_task:
-            python_file: ../src/ingest_azure_sql.py
-            parameters:
-              - "--catalog"
-              - "${var.catalog}"
-              - "--run_date"
-              - "{{job.start_time.iso_date}}"
-              - "--secret_scope"
-              - "${var.secret_scope}"
+        - task_key: ingest_pipeline
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.ecommerce_raw_ingestion.id}
         - task_key: ingest_stream
           job_cluster_key: small
           libraries:
@@ -56,7 +45,7 @@ resources:
               - "${var.secret_scope}"
         - task_key: silver
           depends_on:
-            - task_key: ingest_sql
+            - task_key: ingest_pipeline
             - task_key: ingest_stream
           job_cluster_key: small
           spark_python_task:

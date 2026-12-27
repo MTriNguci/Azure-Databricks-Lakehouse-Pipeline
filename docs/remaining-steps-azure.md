@@ -172,8 +172,7 @@ The pipeline is green and scheduled in eastus; what remains is the streaming ver
   2026-12-23/24/25; table `src.ingest_manifest` lists loaded dates. Remove `--limit 3000` for the full dataset.
 - Databricks secret scope `ecommerce`: `sql-jdbc-url`, `sql-user`, `sql-password`, `eventhub-connection-string`,
   `eventhub-consumer-group` (`$Default`; Basic tier does not support custom consumer groups), `eventhub-name`.
-- `resources/jobs.yml` now has one job **`ecommerce_etl`** (6 tasks: ingest_sql, ingest_stream, silver, gold,
-  maintenance, drift_audit); deploying the bundle automatically deleted the old three jobs. Task Maven libraries:
+- `resources/jobs.yml` now has one job **`ecommerce_etl`** (6 tasks; `ingest_sql` was later replaced by `ingest_pipeline`, see section 11: ingest_stream, silver, gold, maintenance, drift_audit); deploying the bundle automatically deleted the old three jobs. Task Maven libraries:
   `com.microsoft.sqlserver:mssql-jdbc:12.8.1.jre8` and `com.microsoft.azure:azure-eventhubs-spark_2.12:2.3.22`.
 - Event Hubs connector gotcha: `EventHubsConf.fromOptions` expects the **encrypted** connection string; the task
   calls `spark.sparkContext._jvm.org.apache.spark.eventhubs.EventHubsUtils.encrypt(connection_string)` before
@@ -192,4 +191,44 @@ The pipeline is green and scheduled in eastus; what remains is the streaming ver
 - GitHub Actions auth (Entra app + federated credential, Databricks SP/token, repo vars/secrets).
 - Optional full-dataset SQL load and backfill/drift/time-travel drills; review actual Azure SQL + Event Hubs cost
   against budgets (Basic SQL + Basic Event Hubs are new recurring charges).
+
+## 11. All Azure SQL raw ingestion moved to a managed ingestion pipeline (27 Dec 2026)
+
+### What changed
+- Added `resources/pipelines.yml` with the Lakeflow Connect managed ingestion pipeline
+  `ecommerce_raw_ingestion` (pipeline id `46f3d007-c8f9-49bf-990a-826c5b91c585`), `MANAGED_INGESTION`,
+  `serverless=true`, `edition=ADVANCED`, `channel=PREVIEW`, catalog `ecommerce`, schema `bronze`.
+  (The bundle/API requires catalog+schema in direct publishing mode, even with `ingestion_definition`.)
+- It uses UC SQL Server connection `test-sql-connection` (`SQLSERVER`) and reads all five source tables from
+  `sqldb-ecommerce.src` into Bronze streaming tables:
+  - `orders` → `orders_raw`, primary key `order_id`, cursor `load_ts`
+  - `order_items` → `order_items_raw`, primary key `order_id+order_item_id`, cursor `load_ts`
+  - `customers` → `customers_raw`, primary key `customer_id`, cursor `load_ts`
+  - `products` → `products_raw`, primary key `product_id`, cursor `load_ts`
+  - `payments` → `payments_raw`, primary key `order_id+payment_sequential`, cursor `load_ts`
+- Replaced the `ecommerce_etl` task `ingest_sql` (PySpark JDBC) with `ingest_pipeline` (`pipeline_task` pointing
+  at `${resources.pipelines.ecommerce_raw_ingestion.id}`). The `mssql-jdbc` task library is no longer needed.
+- Deleted `src/ingest_azure_sql.py` and `lib/sources.py`. Event Hubs streaming raw ingestion still uses
+  `src/ingest_eventhub.py` + `ingest_stream` because it is a streaming source, not a SQL table connector.
+- Managed ingestion Bronze tables are `STREAMING_TABLE`s with source columns plus `ingest_date` (date) and
+  `load_ts` (timestamp), no `_ingest_ts` / `_record_hash` / `_schema_version`. Added
+  `lib/pipeline_transforms.ensure_ingest_metadata` and applied it in `silver_build.py` to map
+  `load_ts` → `_ingest_ts` and add `_schema_version=1` before existing Silver transforms/MERGE.
+- Deleted the old experiment pipeline `test-ingestion-pipeline` (`f4dedb37-...`) and its destination table to
+  stop duplicate ingestion/maintenance cost. The shared connection `test-sql-connection` is retained.
+
+### Verification
+- Pipeline update `def32ede-1426-4b6a-bc8d-79f2c1316a4c` **COMPLETED**.
+- `ecommerce_etl` run `213748436755463` **SUCCESS** on all tasks:
+  `ingest_pipeline`, `ingest_stream`, `silver`, `gold`, `maintenance`, `drift_audit`.
+- Counts after full managed ingestion (all three simulation dates): Silver `orders=3000`, `customers=3000`,
+  `products=2496`, `order_items=3356`, `payments=3152`, `events=5`; Gold `fct_orders=3000`,
+  `agg_sales_daily=579`.
+- Drift audit wrote 14 events because the managed ingestion tables have extra metadata columns
+  (`ingest_date`, `load_ts`) beyond the contracts; these are additive/auto-evolve events, not failures.
+
+### Cost note
+- `ecommerce_raw_ingestion` runs on serverless managed ingestion compute and has managed-ingestion maintenance
+  charges. `ingest_pipeline` runs as part of the daily `ecommerce_etl` job; the old SQL warehouse experiment is
+  not used by this pipeline.
 

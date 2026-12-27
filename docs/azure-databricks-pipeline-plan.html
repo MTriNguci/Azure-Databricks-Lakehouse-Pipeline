@@ -336,7 +336,10 @@
         <code>bronze/</code>, <code>silver/</code>, <code>gold/</code>, <code>quarantine/</code>.</li>
       <li><b>Batch path</b> — <code>ingest/sql_snapshot_loader.py</code> splits the Olist CSVs into
         simulated daily snapshots in <b>Azure SQL Database</b> (<code>sqldb-ecommerce</code>, schema
-        <code>src</code>, <code>ingest_date</code>); Databricks reads the latest snapshot over JDBC into Bronze.</li>
+        <code>src</code>, <code>ingest_date</code>); the Lakeflow Connect ingestion pipeline
+        <code>ecommerce_raw_ingestion</code> reads <code>src.*</code> through the Unity Catalog SQL Server
+        connection <code>test-sql-connection</code> into Bronze streaming tables (primary keys + cursor
+        <code>load_ts</code>).</li>
       <li><b>Streaming path</b> — <code>ingest/eventhub_producer.py</code> sends dummy events to
         <b>Azure Event Hubs</b>; Databricks reads the hub with Spark Structured Streaming
         (<code>trigger(availableNow=True)</code>) into <code>bronze.events_raw</code>.</li>
@@ -461,8 +464,8 @@
   <section id="architecture">
     <h2><span class="secnum">04</span> Architecture</h2>
     <p class="sec-sub">Current implementation (25 Dec 2026): local Olist CSVs are snapshotted day by day into
-      Azure SQL Database and dummy events arrive through Azure Event Hubs; one Databricks job ingests both with
-      JDBC and Spark Structured Streaming, then runs Silver and Gold with the PySpark DataFrame API.</p>
+      Azure SQL Database and dummy events arrive through Azure Event Hubs; one Databricks job ingests both with a
+      managed ingestion pipeline and Spark Structured Streaming, then runs Silver and Gold with the PySpark DataFrame API.</p>
 
     <figure class="iconarch" id="current-architecture">
       <svg class="ia-sprite" aria-hidden="true" focusable="false">
@@ -618,7 +621,7 @@
           </div>
 
           <div class="ia-row">
-            <div class="ia-arrow down"><span>4</span>JDBC <code>spark.read.format("jdbc")</code> · latest snapshot ≤ run date</div>
+            <div class="ia-arrow down"><span>4</span>Lakeflow Connect ingestion pipeline · SQL Server connection <code>test-sql-connection</code> · PKs + cursor <code>load_ts</code></div>
             <div class="ia-arrow down"><span>5</span>Event Hubs <code>readStream</code> · <code>trigger(availableNow=True)</code></div>
           </div>
 
@@ -635,8 +638,8 @@
               </div>
               <div class="ia-task-row">
                 <div class="ia-task">
-                  <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="JDBC ingestion"><use href="#i-jdbc"></use></svg>
-                  <div><span class="ia-step">6</span><b><code>ingest_sql</code></b><small>JDBC → <code>bronze.*_raw</code> · partition overwrite by <code>ingest_date</code> · Maven mssql-jdbc</small></div>
+                  <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="Lakeflow managed ingestion pipeline"><use href="#i-workflow"></use></svg>
+                  <div><span class="ia-step">6</span><b><code>ingest_pipeline</code></b><small>Workflows <code>pipeline_task</code> starts Lakeflow managed ingestion <code>ecommerce_raw_ingestion</code> → <code>bronze.*_raw</code> streaming tables · serverless pipeline compute</small></div>
                 </div>
                 <div class="ia-task">
                   <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="Event Hubs ingestion"><use href="#i-stream"></use></svg>
@@ -660,7 +663,7 @@
                 </div>
               </div>
               <div class="ia-meta">
-                Task DAG: <b>ingest_sql</b> + <b>ingest_stream</b> → <b>silver</b> → <b>gold</b> → <b>maintenance</b> → <b>drift_audit</b>.
+                Task DAG: <b>ingest_pipeline</b> (lakeflow managed ingestion) + <b>ingest_stream</b> → <b>silver</b> → <b>gold</b> → <b>maintenance</b> → <b>drift_audit</b>.
                 Single-node job cluster <code>Standard_D4ds_v6</code> · DBR 15.4 LTS · <code>SINGLE_USER</code> · PySpark DataFrame API, no <code>spark.sql()</code> in pipeline code.
               </div>
             </div>
@@ -698,8 +701,8 @@
         </div>
       </div>
 
-      <p class="ia-note"><b>Why two new sources?</b> The five CSV contracts are snapshotted day by day in Azure SQL Database so Databricks reads them over JDBC; dummy events arrive through Event Hubs. The Event Hubs Spark connector requires an encrypted connection string in options, so <code>EventHubsUtils.encrypt</code> is applied in <code>ingest_eventhub.py</code>. The local producer replaces the Azure Function because this subscription has App Service Y1/F1 quota 0.</p>
-      <div class="ia-caption">Figure 1 — Current end-to-end architecture (25 Dec 2026): local CSV snapshot loader → Azure SQL Database (centralus) → Databricks JDBC ingestion; local event producer → Azure Event Hubs (eastus) → Databricks streaming ingestion; both feed one PySpark ETL/ELT workflow job and Unity Catalog–governed Delta tables on ADLS Gen2.</div>
+      <p class="ia-note"><b>Why two new sources?</b> The five CSV contracts are snapshotted day by day in Azure SQL Database and ingested by the Lakeflow Connect managed ingestion pipeline <code>ecommerce_raw_ingestion</code>; dummy events arrive through Event Hubs and are still read by the PySpark stream task. The Event Hubs Spark connector requires an encrypted connection string in options, so <code>EventHubsUtils.encrypt</code> is applied in <code>ingest_eventhub.py</code>. The local producer replaces the Azure Function because this subscription has App Service Y1/F1 quota 0.</p>
+      <div class="ia-caption">Figure 1 — Current end-to-end architecture (25 Dec 2026): local CSV snapshot loader → Azure SQL Database (centralus) → Lakeflow managed ingestion pipeline <code>ecommerce_raw_ingestion</code>; local event producer → Azure Event Hubs (eastus) → PySpark streaming ingestion; both feed one PySpark ETL/ELT workflow job and Unity Catalog–governed Delta tables on ADLS Gen2.</div>
     </figure>
 
     <h3 id="lineage">Data lineage — build frequency &amp; transaction type</h3>
@@ -869,10 +872,10 @@
         <tbody>
           <tr>
             <td>Azure SQL <code>src.*</code> daily snapshots → <code>bronze.*_raw</code></td>
-            <td><code>ecommerce_etl</code> · <code>ingest_sql</code> (JDBC)</td>
-            <td>Snapshot loaded per simulation date; job daily 02:00 UTC</td>
-            <td><b>Snapshot</b> — partition overwrite of <code>ingest_date</code> (idempotent re-run of the day)</td>
-            <td>Contract-checked header; <code>_ingest_ts</code>, <code>_record_hash</code></td>
+            <td><code>ecommerce_etl</code> · <code>ingest_pipeline</code> (managed ingestion)</td>
+            <td>Managed ingestion runs daily via <code>ecommerce_etl</code>; incremental cursor on <code>load_ts</code></td>
+            <td><b>Update</b> — streaming table apply-changes (SCD1) keyed by table primary keys</td>
+            <td>Primary keys per table; cursor <code>load_ts</code>; streaming-table apply-changes</td>
           </tr>
           <tr>
             <td>Event Hubs <code>events</code> → <code>bronze.events_raw</code></td>
@@ -954,10 +957,10 @@
           <tr><td><b>Sources (simulation)</b></td><td>Olist CSVs (local) → <code>ingest/sql_snapshot_loader.py</code>; dummy events → <code>ingest/eventhub_producer.py</code></td><td>Free, replayable, no external dependency; the producer runs locally because Azure Function App Y1/F1 quota is 0</td></tr>
           <tr><td><b>Source database</b></td><td>Azure SQL Database <code>sqldb-ecommerce</code> (<code>sql-ecom-src-m7k2</code>, centralus, Basic 5 DTU)</td><td>Schema <code>src</code> holds the 5 CSV tables plus <code>ingest_date</code>; loader uses <code>pyodbc</code> fast_executemany and <code>src.ingest_manifest</code></td></tr>
           <tr><td><b>Streaming source</b></td><td>Azure Event Hubs namespace <code>evh-ecom-src-m7k2</code> (Basic 1 TU), hub <code>events</code></td><td>2 partitions, 1-day retention, <code>$Default</code> consumer group; producer-send and databricks-listen SAS rules</td></tr>
-          <tr><td><b>Ingestion</b></td><td>Databricks JDBC (<code>spark.read.format("jdbc")</code>) + Event Hubs <code>readStream</code> (<code>trigger(availableNow=True)</code>)</td><td>SQL Server JDBC driver and <code>azure-eventhubs-spark 2.3.22</code> attached as task libraries; connection string encrypted with <code>EventHubsUtils.encrypt</code></td></tr>
+          <tr><td><b>Ingestion</b></td><td>Databricks Lakeflow Connect managed ingestion pipeline <code>ecommerce_raw_ingestion</code> + Event Hubs <code>readStream</code> (<code>trigger(availableNow=True)</code>)</td><td>Pipeline reads all five Azure SQL tables through UC connection <code>test-sql-connection</code> (SQL Server) with primary keys and cursor <code>load_ts</code>; Event Hubs task still uses the Spark connector with encrypted connection string</td></tr>
           <tr><td><b>Storage</b></td><td>ADLS Gen2 <code>stecommercelake29p4zd</code> · container <code>lake</code> · LRS · HNS on</td><td>Unity Catalog managed Delta tables + checkpoints volume; shared key disabled</td></tr>
-          <tr><td><b>Processing</b></td><td>Databricks Runtime 15.4 LTS — PySpark DataFrame API (<code>ingest_azure_sql.py</code>, <code>ingest_eventhub.py</code>, <code>silver_build.py</code>, <code>gold_build.py</code>)</td><td>No <code>spark.sql()</code> in <code>src/</code>/<code>lib/</code>; single-node <code>Standard_D4ds_v6</code> in eastus, <code>SINGLE_USER</code></td></tr>
-          <tr><td><b>Orchestration</b></td><td>Databricks Workflows — one job <code>ecommerce_etl</code></td><td>Tasks: ingest_sql + ingest_stream → silver → gold → maintenance → drift_audit; 02:00 UTC; maintenance/drift Sunday gate; old 3 jobs removed</td></tr>
+          <tr><td><b>Processing</b></td><td>Databricks Runtime 15.4 LTS — PySpark DataFrame API (<code>ingest_eventhub.py</code>, <code>silver_build.py</code>, <code>gold_build.py</code>); ingestion pipeline on serverless managed ingestion compute</td><td>No <code>spark.sql()</code> in <code>src/</code>/<code>lib/</code>; single-node <code>Standard_D4ds_v6</code> job cluster in eastus, <code>SINGLE_USER</code></td></tr>
+          <tr><td><b>Orchestration</b></td><td>Databricks Workflows — one job <code>ecommerce_etl</code></td><td>Tasks: ingest_pipeline + ingest_stream → silver → gold → maintenance → drift_audit; 02:00 UTC; maintenance/drift Sunday gate; old 3 jobs removed</td></tr>
           <tr><td><b>Governance</b></td><td>Unity Catalog — metastore <code>metastore_azure_eastus</code>; secret scope <code>ecommerce</code></td><td>Catalog <code>ecommerce</code>, schemas bronze/silver/gold/ops, external location <code>ecommerce_lake</code>, lineage, grants, SQL/Event Hubs secrets</td></tr>
           <tr><td><b>Infrastructure as code</b></td><td>Terraform + Azure CLI</td><td>Manages lake, source resource group, Azure SQL, Event Hubs, RBAC and budgets; workspace remains a read-only data source; remote state in <code>rg-tfstate</code></td></tr>
           <tr><td><b>CI/CD</b></td><td>GitHub Actions + Databricks Asset Bundles</td><td>Bundle validates and deploys to <code>eus</code>; GitHub Actions pending GitHub login</td></tr>
@@ -1542,7 +1545,7 @@ ORDER BY DESC(?orders)</code></pre>
           (omit <code>--limit</code> for the full dataset; <code>--reset</code> rebuilds schema <code>src</code>).
           Uses pyodbc fast_executemany against <code>sqldb-ecommerce</code>; SQL firewall allows the loader IP.</dd>
         <dt>Why this choice</dt><dd class="why">The CSV tables live in a real Azure database service so the
-          Databricks ingestion exercises JDBC, snapshot dates and day-by-day simulation instead of reading local files.</dd>
+          the managed ingestion pipeline exercises the SQL Server connection, snapshot dates and day-by-day simulation instead of reading local files.</dd>
         <dt>Alternatives rejected</dt><dd class="small"><span class="tag">Azure Data Factory</span> an extra
           service with per-activity pricing; <span class="tag">SFTP/BlobFuse</span> fragile for a one-shot
           copy; <span class="tag">Databricks upload UI</span> manual and unrepeatable.</dd>
@@ -1553,12 +1556,14 @@ ORDER BY DESC(?orders)</code></pre>
     </div>
 
     <div class="step s-bronze">
-      <div class="step-head"><h3>7.2 Bronze — JDBC + Event Hubs ingestion → Delta</h3></div>
-      <div class="step-meta"><span class="chip">JDBC</span><span class="chip">Event Hubs</span><span class="chip">Delta</span><span class="chip ok">≈ $3/month</span></div>
+      <div class="step-head"><h3>7.2 Bronze — Lakeflow managed ingestion + Event Hubs → Delta</h3></div>
+      <div class="step-meta"><span class="chip">Lakeflow Connect</span><span class="chip">Event Hubs</span><span class="chip">Delta</span><span class="chip ok">≈ $3/month</span></div>
       <dl>
-        <dt>Function</dt><dd>Two tasks run in parallel: <code>ingest_sql</code> reads the Azure SQL snapshot over
-          JDBC into <code>bronze.*_raw</code>; <code>ingest_stream</code> reads Event Hubs with Structured
-          Streaming into <code>bronze.events_raw</code>. Both attach ingestion metadata and Delta metadata; the
+        <dt>Function</dt><dd>Two tasks run in parallel: <code>ingest_pipeline</code> triggers the Lakeflow Connect
+          managed ingestion pipeline <code>ecommerce_raw_ingestion</code> (SQL Server connection
+          <code>test-sql-connection</code>) to write the five Azure SQL tables into <code>bronze.*_raw</code>
+          streaming tables; <code>ingest_stream</code> reads Event Hubs with Structured Streaming into
+          <code>bronze.events_raw</code>. Both attach ingestion metadata and Delta metadata; the
           files with two separate Auto Loader streams.</dd>
         <dt>Configuration</dt><dd class="small">Runtime 15.4 LTS; single-node job cluster; 10-minute
           auto-termination; task timeout 30 min. Reader:
@@ -1792,7 +1797,7 @@ ORDER BY DESC(?orders)</code></pre>
         <caption>Workflow definitions</caption>
         <thead><tr><th style="width:16%">Schedule (UTC)</th><th style="width:22%">Job / tasks</th><th style="width:22%">Compute</th><th>Why</th></tr></thead>
         <tbody>
-          <tr><td><b>02:00 daily</b></td><td><code>ecommerce_etl</code>: ingest_sql + ingest_stream → silver → gold → maintenance → drift_audit</td><td>Single-node job cluster, one startup</td><td>One pipeline job; maintenance and drift tasks weekly-gate themselves</td></tr>
+          <tr><td><b>02:00 daily</b></td><td><code>ecommerce_etl</code>: ingest_pipeline + ingest_stream → silver → gold → maintenance → drift_audit</td><td>Single-node job cluster, one startup</td><td>One pipeline job; maintenance and drift tasks weekly-gate themselves</td></tr>
           <tr><td><b>manual</b></td><td><code>ecommerce_etl</code> run-now</td><td>Same cluster shape</td><td>Demo/backfill; old three jobs removed, concurrency 1</td></tr>
         </tbody>
       </table>
@@ -1800,7 +1805,7 @@ ORDER BY DESC(?orders)</code></pre>
 
     <h3>Task graph</h3>
     <pre><code>ecommerce_etl   (single Databricks Workflows job, 02:00 UTC)
-├── ingest_sql       (Azure SQL daily snapshots via JDBC → bronze.*_raw)
+├── ingest_pipeline  (Lakeflow managed ingestion pipeline ecommerce_raw_ingestion → bronze.*_raw streaming tables)
 ├── ingest_stream    (Event Hubs readStream availableNow → bronze.events_raw)
 ├── silver_build     (PySpark DataFrame transforms + DeltaTable MERGE → silver.*)
 ├── gold_build       (DataFrame joins + aggregates → fct_orders, agg_sales_daily)
@@ -2123,7 +2128,7 @@ az costmanagement query --type ActualCost --timeframe MonthToDate \
 │   ├── jobs.yml                   # daily, maintenance, stream-demo, backfill
 │   └── schemas.yml                # (optional) catalog/schema declarations
 ├── src/
-│   ├── ingest_sql/ingest_stream.py
+│   ├── ingest_eventhub.py
 │   ├── silver_build.py
 │   ├── gold_build.py
 │   ├── maintenance.py
@@ -2176,7 +2181,7 @@ resources:
       tasks:
         - task_key: bronze
           job_cluster_key: small
-          notebook_task: { notebook_path: ../src/ingest_sql/ingest_stream.py }
+          notebook_task: { notebook_path: ../src/ingest_eventhub.py }
         - task_key: silver
           depends_on: [{ task_key: bronze }]
           job_cluster_key: small

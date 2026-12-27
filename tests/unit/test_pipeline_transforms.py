@@ -11,6 +11,7 @@ from lib.pipeline_transforms import (  # noqa: E402
     build_agg_sales_daily,
     build_fct_orders,
     dedupe_latest,
+    ensure_ingest_metadata,
     stage_orders,
 )
 
@@ -36,6 +37,16 @@ def test_stage_orders_casts_and_computes(spark):
     assert out["order_status"] == "delivered"
     assert out["delivery_days"] == 2
     assert out["is_late"] is True
+
+
+def test_ensure_ingest_metadata_reads_load_ts(spark):
+    src = spark.createDataFrame(
+        [Row(order_id="o1", load_ts="2026-01-01 00:00:00")]
+    ).withColumn("load_ts", F.to_timestamp("load_ts"))
+    out = ensure_ingest_metadata(src)
+    row = out.first()
+    assert row["_ingest_ts"] == row["load_ts"]
+    assert row["_schema_version"] == 1
 
 
 def test_dedupe_keeps_newest(spark):

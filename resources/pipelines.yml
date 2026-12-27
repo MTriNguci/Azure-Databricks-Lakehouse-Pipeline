@@ -1,0 +1,82 @@
+resources:
+  pipelines:
+    ecommerce_raw_ingestion:
+      name: ecommerce_raw_ingestion
+      catalog: ecommerce
+      schema: bronze
+      serverless: true
+      photon: true
+      edition: ADVANCED
+      channel: PREVIEW
+      continuous: false
+      ingestion_definition:
+        connection_name: test-sql-connection
+        source_type: SQLSERVER
+        objects:
+          - table:
+              source_catalog: sqldb-ecommerce
+              source_schema: src
+              source_table: orders
+              destination_catalog: ecommerce
+              destination_schema: bronze
+              destination_table: orders_raw
+              table_configuration:
+                primary_keys:
+                  - order_id
+                query_based_connector_config:
+                  cursor_columns:
+                    - load_ts
+          - table:
+              source_catalog: sqldb-ecommerce
+              source_schema: src
+              source_table: order_items
+              destination_catalog: ecommerce
+              destination_schema: bronze
+              destination_table: order_items_raw
+              table_configuration:
+                primary_keys:
+                  - order_id
+                  - order_item_id
+                query_based_connector_config:
+                  cursor_columns:
+                    - load_ts
+          - table:
+              source_catalog: sqldb-ecommerce
+              source_schema: src
+              source_table: customers
+              destination_catalog: ecommerce
+              destination_schema: bronze
+              destination_table: customers_raw
+              table_configuration:
+                primary_keys:
+                  - customer_id
+                query_based_connector_config:
+                  cursor_columns:
+                    - load_ts
+          - table:
+              source_catalog: sqldb-ecommerce
+              source_schema: src
+              source_table: products
+              destination_catalog: ecommerce
+              destination_schema: bronze
+              destination_table: products_raw
+              table_configuration:
+                primary_keys:
+                  - product_id
+                query_based_connector_config:
+                  cursor_columns:
+                    - load_ts
+          - table:
+              source_catalog: sqldb-ecommerce
+              source_schema: src
+              source_table: payments
+              destination_catalog: ecommerce
+              destination_schema: bronze
+              destination_table: payments_raw
+              table_configuration:
+                primary_keys:
+                  - order_id
+                  - payment_sequential
+                query_based_connector_config:
+                  cursor_columns:
+                    - load_ts
