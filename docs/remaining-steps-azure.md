@@ -232,3 +232,33 @@ The pipeline is green and scheduled in eastus; what remains is the streaming ver
   charges. `ingest_pipeline` runs as part of the daily `ecommerce_etl` job; the old SQL warehouse experiment is
   not used by this pipeline.
 
+## 12. Silver/Gold moved into Lakeflow pipeline `ecommerce_medallion` (29 Dec 2026)
+
+### What changed
+- Added Lakeflow Spark Declarative Pipeline `ecommerce_medallion` (pipeline id
+  `d3d7f01a-0fe9-4005-9a9c-00c84b4f7e4f`, type `WORKSPACE`, serverless, catalog `ecommerce`, schema
+  `silver`), library `src/medallion/ecommerce_medallion_pipeline.py`.
+- The pipeline reads the existing Bronze tables (`ecommerce.bronze.*_raw`: 5 managed-ingestion tables plus
+  `events_raw`) and owns 8 materialized views:
+  - Silver: `ecommerce.silver.orders`, `customers`, `products`, `order_items`, `payments`, `events`
+  - Gold: `ecommerce.gold.fct_orders`, `ecommerce.gold.agg_sales_daily`
+- Replaced job tasks `silver` and `gold` with one Workflow task `medallion_pipeline` (`pipeline_task` →
+  `${resources.pipelines.ecommerce_medallion.id}`). The job now has 5 tasks:
+  `ingest_pipeline`, `ingest_stream`, `medallion_pipeline`, `maintenance`, `drift_audit`.
+- Dropped and recreated the old Silver/Gold Delta tables as pipeline-managed materialized views; the old
+  `silver_build.py` / `gold_build.py` scripts are no longer scheduled.
+- Pipeline graph now shows the medallion transformation flow in one Lakeflow pipeline page:
+  Bronze source tables → Silver materialized views → Gold materialized views.
+- Limitation: the managed SQL ingestion pipeline (`ecommerce_raw_ingestion`) and Event Hubs stream task
+  remain upstream because a managed ingestion pipeline cannot contain custom Silver/Gold code, and Lakeflow
+  pipelines on Event Hubs Basic cannot use Kafka (Basic tier has no Kafka endpoint; third-party JVM libs are
+  disallowed in pipelines). The `ecommerce_etl` job still orchestrates ingestion then the medallion pipeline.
+
+### Verification
+- Pipeline update `7df9f3e4-ad64-4f50-b61a-c112bfe7dd12` **COMPLETED**; pipeline `IDLE`.
+- Pipeline flow counts: Silver `orders=3000`, `customers=3000`, `products=2496`, `order_items=3356`,
+  `payments=3152`, `events=5`; Gold `fct_orders=3000`, `agg_sales_daily=579`.
+- `ecommerce_etl` run `1091518445566558` **SUCCESS** on all 5 tasks:
+  `ingest_pipeline`, `ingest_stream`, `medallion_pipeline`, `maintenance`, `drift_audit`.
+- Tests 22 passed; ruff clean; bundle validate OK.
+

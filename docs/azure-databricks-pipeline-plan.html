@@ -647,11 +647,11 @@
                 </div>
                 <div class="ia-task">
                   <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="Spark transforms"><use href="#i-spark"></use></svg>
-                  <div><span class="ia-step">8</span><b><code>silver_build</code></b><small>PySpark DataFrame transforms · window dedupe · DeltaTable MERGE → <code>silver.*</code></small></div>
+                  <div><span class="ia-step">8</span><b><code>medallion_pipeline</code> (Silver)</b><small>Lakeflow pipeline <code>ecommerce_medallion</code> · 6 Silver materialized views from the Bronze raw tables</small></div>
                 </div>
                 <div class="ia-task">
                   <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="Delta aggregation"><use href="#i-delta"></use></svg>
-                  <div><span class="ia-step">9</span><b><code>gold_build</code></b><small>DataFrame joins + aggregate → <code>gold.fct_orders</code>, <code>gold.agg_sales_daily</code></small></div>
+                  <div><span class="ia-step">9</span><b><code>medallion_pipeline</code> (Gold)</b><small>Lakeflow pipeline <code>ecommerce_medallion</code> · Gold materialized views <code>fct_orders</code>, <code>agg_sales_daily</code></small></div>
                 </div>
                 <div class="ia-task">
                   <svg class="ia-ico" viewBox="0 0 48 48" role="img" aria-label="Maintenance"><use href="#i-wrench"></use></svg>
@@ -663,7 +663,7 @@
                 </div>
               </div>
               <div class="ia-meta">
-                Task DAG: <b>ingest_pipeline</b> (lakeflow managed ingestion) + <b>ingest_stream</b> → <b>silver</b> → <b>gold</b> → <b>maintenance</b> → <b>drift_audit</b>.
+                Task DAG: <b>ingest_pipeline</b> + <b>ingest_stream</b> → <b>medallion_pipeline</b> (Lakeflow pipeline with Bronze sources → Silver → Gold in one graph) → <b>maintenance</b> → <b>drift_audit</b>.
                 Single-node job cluster <code>Standard_D4ds_v6</code> · DBR 15.4 LTS · <code>SINGLE_USER</code> · PySpark DataFrame API, no <code>spark.sql()</code> in pipeline code.
               </div>
             </div>
@@ -886,42 +886,42 @@
           </tr>
           <tr>
             <td><code>bronze.*_raw</code> → <code>silver.*</code> (5 CSV tables)</td>
-            <td><code>ecommerce_etl</code> · silver</td>
+            <td><code>ecommerce_medallion</code></td>
             <td>Daily 02:00 UTC</td>
             <td><b>Update</b> — MERGE upsert; matched rows replaced only when <code>s._ingest_ts &gt; t._ingest_ts</code></td>
             <td>Natural keys: <code>order_id</code>, <code>order_id+order_item_id</code>, <code>customer_id</code>, <code>product_id</code>, <code>order_id+payment_sequential</code></td>
           </tr>
           <tr>
             <td><code>bronze.events_raw</code> → <code>silver.events</code></td>
-            <td><code>ecommerce_etl</code> · silver</td>
+            <td><code>ecommerce_medallion</code></td>
             <td>Daily 02:00 UTC or stream demo</td>
             <td><b>Update</b> — MERGE upsert, dedupe to one row per event</td>
             <td><code>event_id</code></td>
           </tr>
           <tr>
             <td><code>silver.orders</code> ⋈ <code>silver.order_items</code> ⋈ <code>silver.payments</code> → <code>gold.fct_orders</code></td>
-            <td><code>ecommerce_etl</code> · gold</td>
+            <td><code>ecommerce_medallion</code></td>
             <td>Daily 02:00 UTC</td>
             <td><b>Update</b> — MERGE on <code>order_id</code> (full Silver scan today; lookback scope planned)</td>
             <td><code>order_id</code>; <code>_ingest_ts</code> guard</td>
           </tr>
           <tr>
             <td><code>gold.fct_orders</code> → <code>gold.agg_sales_daily</code></td>
-            <td><code>ecommerce_etl</code> · gold</td>
+            <td><code>ecommerce_medallion</code></td>
             <td>Daily 02:00 UTC</td>
             <td><b>Update</b> — aggregate by date, then MERGE on <code>order_date</code></td>
             <td><code>order_date</code></td>
           </tr>
           <tr>
             <td><code>silver.*</code> → <code>gold.dim_*</code>, <code>agg_*</code></td>
-            <td><code>ecommerce_etl</code> · gold (planned)</td>
+            <td><code>ecommerce_medallion</code> (planned)</td>
             <td>Daily 02:00 UTC; <code>dim_date</code> once</td>
             <td><b>Snapshot</b> overwrite for <code>dim_date</code> and junk dimensions; <b>update</b> MERGE for SCD2 customers and SCD1 products/sellers</td>
             <td>Surrogate <code>*_key</code>; <code>valid_from</code> / <code>valid_to</code> for SCD2</td>
           </tr>
           <tr>
             <td><code>silver.*</code> rejects → <code>quarantine/</code></td>
-            <td><code>ecommerce_etl</code> · silver (planned)</td>
+            <td><code>ecommerce_medallion</code> (planned)</td>
             <td>Daily 02:00 UTC</td>
             <td><b>Incremental append</b> — rejected rows with reason</td>
             <td><code>_reject_reason</code> + source key</td>
@@ -959,8 +959,8 @@
           <tr><td><b>Streaming source</b></td><td>Azure Event Hubs namespace <code>evh-ecom-src-m7k2</code> (Basic 1 TU), hub <code>events</code></td><td>2 partitions, 1-day retention, <code>$Default</code> consumer group; producer-send and databricks-listen SAS rules</td></tr>
           <tr><td><b>Ingestion</b></td><td>Databricks Lakeflow Connect managed ingestion pipeline <code>ecommerce_raw_ingestion</code> + Event Hubs <code>readStream</code> (<code>trigger(availableNow=True)</code>)</td><td>Pipeline reads all five Azure SQL tables through UC connection <code>test-sql-connection</code> (SQL Server) with primary keys and cursor <code>load_ts</code>; Event Hubs task still uses the Spark connector with encrypted connection string</td></tr>
           <tr><td><b>Storage</b></td><td>ADLS Gen2 <code>stecommercelake29p4zd</code> · container <code>lake</code> · LRS · HNS on</td><td>Unity Catalog managed Delta tables + checkpoints volume; shared key disabled</td></tr>
-          <tr><td><b>Processing</b></td><td>Databricks Runtime 15.4 LTS — PySpark DataFrame API (<code>ingest_eventhub.py</code>, <code>silver_build.py</code>, <code>gold_build.py</code>); ingestion pipeline on serverless managed ingestion compute</td><td>No <code>spark.sql()</code> in <code>src/</code>/<code>lib/</code>; single-node <code>Standard_D4ds_v6</code> job cluster in eastus, <code>SINGLE_USER</code></td></tr>
-          <tr><td><b>Orchestration</b></td><td>Databricks Workflows — one job <code>ecommerce_etl</code></td><td>Tasks: ingest_pipeline + ingest_stream → silver → gold → maintenance → drift_audit; 02:00 UTC; maintenance/drift Sunday gate; old 3 jobs removed</td></tr>
+          <tr><td><b>Processing</b></td><td>Lakeflow Spark Declarative Pipeline <code>ecommerce_medallion</code> (Silver/Gold materialized views, PySpark DataFrame API) + PySpark Event Hubs stream task; ingestion pipeline on serverless managed ingestion compute</td><td>Pipeline owns Silver/Gold transforms; Bronze source tables are read in the same pipeline graph; job cluster still runs stream/maintenance/drift tasks</td></tr>
+          <tr><td><b>Orchestration</b></td><td>Databricks Workflows job <code>ecommerce_etl</code> + Lakeflow pipelines <code>ecommerce_raw_ingestion</code> and <code>ecommerce_medallion</code></td><td>Job tasks: ingest_pipeline + ingest_stream → medallion_pipeline → maintenance → drift_audit; 02:00 UTC; Silver/Gold visible in one Lakeflow pipeline graph</td></tr>
           <tr><td><b>Governance</b></td><td>Unity Catalog — metastore <code>metastore_azure_eastus</code>; secret scope <code>ecommerce</code></td><td>Catalog <code>ecommerce</code>, schemas bronze/silver/gold/ops, external location <code>ecommerce_lake</code>, lineage, grants, SQL/Event Hubs secrets</td></tr>
           <tr><td><b>Infrastructure as code</b></td><td>Terraform + Azure CLI</td><td>Manages lake, source resource group, Azure SQL, Event Hubs, RBAC and budgets; workspace remains a read-only data source; remote state in <code>rg-tfstate</code></td></tr>
           <tr><td><b>CI/CD</b></td><td>GitHub Actions + Databricks Asset Bundles</td><td>Bundle validates and deploys to <code>eus</code>; GitHub Actions pending GitHub login</td></tr>
@@ -1559,11 +1559,12 @@ ORDER BY DESC(?orders)</code></pre>
       <div class="step-head"><h3>7.2 Bronze — Lakeflow managed ingestion + Event Hubs → Delta</h3></div>
       <div class="step-meta"><span class="chip">Lakeflow Connect</span><span class="chip">Event Hubs</span><span class="chip">Delta</span><span class="chip ok">≈ $3/month</span></div>
       <dl>
-        <dt>Function</dt><dd>Two tasks run in parallel: <code>ingest_pipeline</code> triggers the Lakeflow Connect
-          managed ingestion pipeline <code>ecommerce_raw_ingestion</code> (SQL Server connection
-          <code>test-sql-connection</code>) to write the five Azure SQL tables into <code>bronze.*_raw</code>
-          streaming tables; <code>ingest_stream</code> reads Event Hubs with Structured Streaming into
-          <code>bronze.events_raw</code>. Both attach ingestion metadata and Delta metadata; the
+        <dt>Function</dt><dd>Two upstream tasks feed Bronze: <code>ingest_pipeline</code> triggers the Lakeflow
+          Connect managed ingestion pipeline <code>ecommerce_raw_ingestion</code> (SQL Server connection
+          <code>test-sql-connection</code>) into <code>bronze.*_raw</code> streaming tables; <code>ingest_stream</code>
+          reads Event Hubs with Structured Streaming into <code>bronze.events_raw</code>. The
+          <code>medallion_pipeline</code> task then runs the Lakeflow pipeline <code>ecommerce_medallion</code>, which
+          reads those Bronze tables and builds all Silver/Gold materialized views in one graph; the
           files with two separate Auto Loader streams.</dd>
         <dt>Configuration</dt><dd class="small">Runtime 15.4 LTS; single-node job cluster; 10-minute
           auto-termination; task timeout 30 min. Reader:
@@ -1807,8 +1808,7 @@ ORDER BY DESC(?orders)</code></pre>
     <pre><code>ecommerce_etl   (single Databricks Workflows job, 02:00 UTC)
 ├── ingest_pipeline  (Lakeflow managed ingestion pipeline ecommerce_raw_ingestion → bronze.*_raw streaming tables)
 ├── ingest_stream    (Event Hubs readStream availableNow → bronze.events_raw)
-├── silver_build     (PySpark DataFrame transforms + DeltaTable MERGE → silver.*)
-├── gold_build       (DataFrame joins + aggregates → fct_orders, agg_sales_daily)
+├── medallion_pipeline (Lakeflow pipeline ecommerce_medallion: Bronze sources → Silver → Gold; 6 Silver + 2 Gold materialized views)
 ├── maintenance      (DeltaTable OPTIMIZE/VACUUM; weekly Sunday gate)
 └── drift_audit      (information_schema vs contracts; weekly Sunday gate)</code></pre>
 

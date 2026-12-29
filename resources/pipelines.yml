@@ -1,5 +1,17 @@
 resources:
   pipelines:
+    ecommerce_medallion:
+      name: ecommerce_medallion
+      catalog: ecommerce
+      schema: silver
+      serverless: true
+      photon: true
+      edition: ADVANCED
+      channel: PREVIEW
+      continuous: false
+      libraries:
+        - file:
+            path: ../src/medallion/ecommerce_medallion_pipeline.py
     ecommerce_raw_ingestion:
       name: ecommerce_raw_ingestion
       catalog: ecommerce

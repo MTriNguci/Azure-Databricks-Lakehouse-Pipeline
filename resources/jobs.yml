@@ -43,28 +43,15 @@ resources:
               - "${var.checkpoint_base}"
               - "--secret_scope"
               - "${var.secret_scope}"
-        - task_key: silver
+        - task_key: medallion_pipeline
           depends_on:
             - task_key: ingest_pipeline
             - task_key: ingest_stream
-          job_cluster_key: small
-          spark_python_task:
-            python_file: ../src/silver_build.py
-            parameters:
-              - "--catalog"
-              - "${var.catalog}"
-        - task_key: gold
-          depends_on:
-            - task_key: silver
-          job_cluster_key: small
-          spark_python_task:
-            python_file: ../src/gold_build.py
-            parameters:
-              - "--catalog"
-              - "${var.catalog}"
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.ecommerce_medallion.id}
         - task_key: maintenance
           depends_on:
-            - task_key: gold
+            - task_key: medallion_pipeline
           job_cluster_key: small
           spark_python_task:
             python_file: ../src/maintenance.py
