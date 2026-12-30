@@ -41,4 +41,4 @@ jobs:
         env:
           DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
           DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
-        run: databricks bundle run ecommerce_daily -t dev
+        run: databricks bundle run ecommerce_etl -t dev
