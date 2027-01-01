@@ -7,10 +7,9 @@
   ./scripts/dev.ps1 image
   ./scripts/dev.ps1 test
   ./scripts/dev.ps1 docker-test
-  ./scripts/dev.ps1 local-run
 #>
 param(
-  [ValidateSet("setup", "lint", "fmt", "test", "image", "docker-test", "local-run", "shell")]
+  [ValidateSet("setup", "lint", "fmt", "test", "image", "docker-test", "shell")]
   [string]$Task = "test"
 )
 
@@ -31,9 +30,6 @@ switch ($Task) {
   "image" { & docker build -f (Join-Path $repo "docker/dev.Dockerfile") -t $image $repo }
   "docker-test" {
     & docker run --rm -v "${repo}:/workspace" -w /workspace $image python -m pytest -q
-  }
-  "local-run" {
-    & docker run --rm -v "${repo}:/workspace" -w /workspace $image python scripts/local_run.py
   }
   "shell" { & docker run --rm -it -v "${repo}:/workspace" -w /workspace $image bash }
 }

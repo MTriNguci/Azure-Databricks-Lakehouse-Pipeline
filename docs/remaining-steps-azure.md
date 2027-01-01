@@ -212,7 +212,7 @@ The pipeline is green and scheduled in eastus; what remains is the streaming ver
   `src/ingest_eventhub.py` + `ingest_stream` because it is a streaming source, not a SQL table connector.
 - Managed ingestion Bronze tables are `STREAMING_TABLE`s with source columns plus `ingest_date` (date) and
   `load_ts` (timestamp), no `_ingest_ts` / `_record_hash` / `_schema_version`. Added
-  `lib/pipeline_transforms.ensure_ingest_metadata` and applied it in `silver_build.py` to map
+  `lib/pipeline_transforms.ensure_ingest_metadata`; the equivalent logic is now inside `src/medallion/ecommerce_medallion_pipeline.py` to map
   `load_ts` → `_ingest_ts` and add `_schema_version=1` before existing Silver transforms/MERGE.
 - Deleted the old experiment pipeline `test-ingestion-pipeline` (`f4dedb37-...`) and its destination table to
   stop duplicate ingestion/maintenance cost. The shared connection `test-sql-connection` is retained.
@@ -246,7 +246,7 @@ The pipeline is green and scheduled in eastus; what remains is the streaming ver
   `${resources.pipelines.ecommerce_medallion.id}`). The job now has 5 tasks:
   `ingest_pipeline`, `ingest_stream`, `medallion_pipeline`, `maintenance`, `drift_audit`.
 - Dropped and recreated the old Silver/Gold Delta tables as pipeline-managed materialized views; the old
-  `silver_build.py` / `gold_build.py` scripts are no longer scheduled.
+  the legacy `silver_build.py` / `gold_build.py` scripts were deleted.
 - Pipeline graph now shows the medallion transformation flow in one Lakeflow pipeline page:
   Bronze source tables → Silver materialized views → Gold materialized views.
 - Limitation: the managed SQL ingestion pipeline (`ecommerce_raw_ingestion`) and Event Hubs stream task

@@ -1214,7 +1214,7 @@ SELECT * FROM ecommerce.gold.fct_orders TIMESTAMP AS OF '2026-11-27 02:00:00';</
             <td>order_id</td>
             <td>customer_key, order_date_key, geo_key, status_key</td>
             <td>items, item_revenue, freight, payment_total, delivery_days, is_late</td>
-            <td><span class="ok">implemented</span> in <code>gold_build.py</code></td>
+            <td><span class="ok">implemented</span> in the <code>ecommerce_medallion</code> pipeline</td>
           </tr>
           <tr>
             <td><code>fct_order_items</code></td>
@@ -1280,7 +1280,7 @@ SELECT * FROM ecommerce.gold.fct_orders TIMESTAMP AS OF '2026-11-27 02:00:00';</
     </ul>
 
     <div class="note">
-      <b>Where the repo stands.</b> <code>gold_build.py</code> already writes <code>fct_orders</code> and
+      <b>Where the repo stands.</b> The <code>ecommerce_medallion</code> pipeline already writes <code>fct_orders</code> and
       <code>agg_sales_daily</code> from the Silver tables. The star layer is the next increment: dimensions
       and the order-item/payment/event facts are all built from existing Silver tables, so no Bronze or
       Silver contract changes — only new Gold tasks in the same daily job and the same single-node cluster.
@@ -1497,7 +1497,7 @@ ecom:OrderItemShape a sh:NodeShape ;
         (e.g. <code>ontology:Order</code>), so Catalog Explorer and <code>information_schema</code> carry
         the semantics without an external tool.</li>
       <li><b>DQ gates.</b> Object properties map to join assertions: §07 cardinalities become tests in
-        <code>tests/</code> and runtime checks in <code>silver_build.py</code>; a broken relation fails
+        <code>tests/</code> and runtime checks in the <code>ecommerce_medallion</code> pipeline; a broken relation fails
         closed before Gold.</li>
       <li><b>Metric definitions.</b> GMV, AOV and on-time rate are defined once over the ontology and reused
         by every aggregate, so <code>agg_sales_daily</code> and <code>agg_customer_rfm</code> cannot drift.</li>
@@ -2125,22 +2125,22 @@ az costmanagement query --type ActualCost --timeframe MonthToDate \
     <pre><code>ecommerce-azure-databricks/
 ├── databricks.yml                 # bundle: target dev, workspace host
 ├── resources/
-│   ├── jobs.yml                   # daily, maintenance, stream-demo, backfill
-│   └── schemas.yml                # (optional) catalog/schema declarations
+│   ├── jobs.yml                   # ecommerce_etl orchestration job
+│   └── pipelines.yml              # ecommerce_raw_ingestion + ecommerce_medallion
 ├── src/
-│   ├── ingest_eventhub.py
-│   ├── silver_build.py
-│   ├── gold_build.py
+│   ├── medallion/ecommerce_medallion_pipeline.py   # Silver/Gold Lakeflow pipeline
+│   ├── ingest_eventhub.py         # Event Hubs streaming task
 │   ├── maintenance.py
 │   └── drift_audit.py
-├── lib/                           # transforms, contracts, pure logic
+├── ingest/
+│   ├── sql_snapshot_loader.py     # Azure SQL daily snapshot simulation
+│   └── eventhub_producer.py       # local dummy event producer
+├── lib/                           # contracts, schemas, transform/Spark helpers
 ├── contracts/*.json               # one per source
-│   └── ontology/ecommerce.ttl      # (planned) classes, relations, SHACL shapes
 ├── tests/                         # pytest + delta-spark
-├── terraform/                     # infra only
-├── scripts/                       # local runner + dev tasks
+├── terraform/                     # lake, Azure SQL, Event Hubs, RBAC, budgets
+├── scripts/dev.ps1                # local dev tasks
 ├── docker/dev.Dockerfile          # Spark 3.5 + Delta + pytest
-├── ingest/upload_raw.py           # azcopy wrapper + dry run
 ├── .github/workflows/{pr,deploy}.yml
 └── README.md</code></pre>
 
@@ -2149,47 +2149,35 @@ az costmanagement query --type ActualCost --timeframe MonthToDate \
   name: ecommerce-azure-databricks
 
 workspace:
-  host: https://adb-&lt;workspace-id&gt;.azuredatabricks.net
-
-targets:
-  dev:
-    default: true
-    workspace:
-      root_path: /Workspace/Users/&lt;you&gt;/.bundle/${bundle.name}/${bundle.target}
+  host: https://adb-7405609714605191.11.azuredatabricks.net
 
 resources:
   jobs:
     ecommerce_etl:
-      name: ecommerce_etl
       schedule:
         quartz_cron_expression: "0 0 2 * * ?"
         timezone_id: UTC
-        pause_status: PAUSED        # flip to UNPAUSED when ready
-      max_concurrent_runs: 1
-      email_notifications:
-        on_failure: ["&lt;you&gt;@example.com"]
-      job_clusters:
-        - job_cluster_key: small
-          new_cluster:
-            spark_version: 15.4.x-scala2.12
-            node_type_id: Standard_DS3_v2
-            num_workers: 0
-            autotermination_minutes: 10
-            spark_conf:
-              spark.databricks.cluster.profile: singleNode
-              spark.master: local[*]
+        pause_status: PAUSED
       tasks:
-        - task_key: bronze
-          job_cluster_key: small
-          notebook_task: { notebook_path: ../src/ingest_eventhub.py }
-        - task_key: silver
-          depends_on: [{ task_key: bronze }]
-          job_cluster_key: small
-          notebook_task: { notebook_path: ../src/silver_build.py }
-        - task_key: gold
-          depends_on: [{ task_key: silver }]
-          job_cluster_key: small
-          notebook_task: { notebook_path: ../src/gold_build.py }</code></pre>
+        - task_key: ingest_pipeline
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.ecommerce_raw_ingestion.id}
+        - task_key: ingest_stream
+          spark_python_task:
+            python_file: ../src/ingest_eventhub.py
+        - task_key: medallion_pipeline
+          depends_on:
+            - task_key: ingest_pipeline
+            - task_key: ingest_stream
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.ecommerce_medallion.id}
+        - task_key: maintenance
+        - task_key: drift_audit
+  pipelines:
+    ecommerce_raw_ingestion: ...
+    ecommerce_medallion:
+      libraries:
+        - file: ../src/medallion/ecommerce_medallion_pipeline.py</code></pre>
 
     <h3>CLI cheat sheet</h3>
     <pre><code>az login
@@ -2199,7 +2187,7 @@ databricks bundle validate -t dev
 databricks bundle deploy -t dev
 databricks bundle run ecommerce_etl -t dev
 databricks jobs list
-az storage fs file list --account-name &lt;storage&gt; --file-system lake --path raw/olist
+az storage fs file list --account-name stecommercelake29p4zd --file-system lake --path unity_catalog/eastus/ecommerce
 az group delete --name rg-ecommerce-lakehouse --yes --no-wait</code></pre>
 
     <h3>Glossary</h3>

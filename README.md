@@ -1,11 +1,27 @@
 # E-commerce Azure Databricks Lakehouse
 
-Batch + incremental e-commerce pipeline on **Azure Data Lake Storage Gen2** and **Databricks**
-(Spark 3.5, Delta Lake, Unity Catalog), orchestrated by **Databricks Workflows** and deployed with
-**Databricks Asset Bundles** from GitHub Actions.
+Batch + streaming e-commerce lakehouse on **Azure SQL Database**, **Azure Event Hubs**, **Azure Data Lake Storage Gen2**
+and **Databricks** (Delta Lake, Unity Catalog, Lakeflow pipelines), orchestrated by **Databricks Workflows** and deployed
+with **Databricks Asset Bundles**.
 
-Local-first: lint, contract tests, Delta MERGE tests and an end-to-end local run all work before any
-Azure resource exists.
+## Current architecture
+
+```text
+Azure SQL (sqldb-ecommerce)
+  └── ecommerce_raw_ingestion (Lakeflow Connect managed ingestion pipeline)
+        └── bronze.orders_raw, order_items_raw, customers_raw, products_raw, payments_raw
+
+Azure Event Hubs
+  └── ingest_stream (Workflows task)
+        └── bronze.events_raw
+
+ecommerce_medallion (Lakeflow Spark Declarative Pipeline)
+  └── Bronze sources → Silver materialized views → Gold materialized views
+
+ecommerce_etl (Databricks Workflows job)
+  └── ingest_pipeline + ingest_stream → medallion_pipeline → maintenance → drift_audit
+      schedule: PAUSED while the project is idle; run manually or unpause when needed
+```
 
 ## Quick start (no Azure)
 
@@ -15,36 +31,48 @@ python -m venv .venv
 pip install -r requirements-dev.txt
 
 python -m ruff check .
-python -m pytest -q          # Spark tests skip on Windows unless JDK 17 is present
+python -m pytest -q
 
-# full suite + local pipeline in the container (JDK 17 + Spark 3.5 + Delta)
+# full Spark/Delta test suite in the container (JDK 17 + Spark 3.5 + Delta)
 docker build -f docker/dev.Dockerfile -t ecommerce-delta-dev:3.5 .
 docker run --rm -v "${PWD}:/workspace" -w /workspace ecommerce-delta-dev:3.5 python -m pytest -q
-docker run --rm -v "${PWD}:/workspace" -w /workspace ecommerce-delta-dev:3.5 python scripts/local_run.py
 ```
 
 ## Layout
 
-```
+```text
 databricks.yml            bundle definition (host, variables, targets)
-resources/jobs.yml        daily, maintenance and stream-demo jobs
-src/                      PySpark entry points (bronze, silver, gold, maintenance, drift)
-lib/                      transforms, contracts, schemas, spark helper
+resources/jobs.yml        ecommerce_etl Workflows job (orchestration)
+resources/pipelines.yml   ecommerce_raw_ingestion + ecommerce_medallion Lakeflow pipelines
+src/medallion/            Lakeflow pipeline: Bronze sources → Silver → Gold
+src/                      active Workflows task scripts (Event Hubs stream, maintenance, drift audit)
+ingest/                   Azure SQL snapshot loader + local Event Hubs producer
+lib/                      contracts, schemas, transform helpers, Spark/Delta helpers
 contracts/                JSON schema contracts, one per source
-tests/                    unit, delta-merge and contract tests
+tests/                    unit, delta helper and contract tests
 docker/dev.Dockerfile     Spark 3.5 + Delta + pytest
-ingest/                   azcopy uploader + event generator
-terraform/                Azure infrastructure (Part B)
-docs/                     plan, setup guide, remaining steps
+terraform/                Azure infrastructure (lake, Azure SQL, Event Hubs, RBAC, budgets)
+docs/                     architecture plan, setup guide, remaining steps
 ```
+
+The old raw-file CSV path (`silver_build.py`, `gold_build.py`, `upload_raw.py`, `event_generator.py`, local raw runner)
+has been removed. Silver/Gold are now owned by the `ecommerce_medallion` Lakeflow pipeline.
 
 ## Cloud
 
-Follow `docs/azure-databricks-setup-guide.md` (Part B). The bundle host and variables are filled in for
-the current workspace (`adb-7405617341794777.17.azuredatabricks.net`) and lake (`stecommercelake29p4zd`,
-container `lake`).
+Current workspace: `adb-7405609714605191.11.azuredatabricks.net`  
+Lake: `stecommercelake29p4zd`, container `lake`.
 
-## Cost
+```powershell
+databricks bundle validate -t dev --profile eus
+databricks bundle deploy -t dev --profile eus
+databricks bundle run ecommerce_etl -t dev --profile eus
+```
 
-One daily job, one single-node cluster, ~19 minutes: ≈ $10–12/month after credits. See the plan's
-cost section before adding any always-on service.
+Unity Catalog stores managed Delta tables and volumes under the catalog storage root in the lake account.
+Terraform manages the lake, Azure SQL, Event Hubs, RBAC and budgets; Databricks bundles manage jobs and pipelines.
+
+## Cost note
+
+The `ecommerce_etl` schedule is paused while the project is idle. Azure SQL Basic and Event Hubs Basic are baseline
+recurring costs; the paid Databricks SQL warehouse is deleted. Run the job manually only when you need a refresh.
